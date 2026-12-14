@@ -1,0 +1,7 @@
+**
+.*
+!/.gitignore
+
+!/self-c/
+!/self-c/**/
+!/self-c/**/*.c

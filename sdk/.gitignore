@@ -1,0 +1,7 @@
+**
+.*
+!/.gitignore
+!/include/
+!/include/**/
+!/include/**/*.h
+!/include/**/*.hh

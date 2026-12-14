@@ -1,0 +1,4 @@
+#ifndef __INCGUARD_LIBDYNLOAD_WIN
+#define __INCGUARD_LIBDYNLOAD_WIN
+
+#endif
