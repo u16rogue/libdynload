@@ -5,3 +5,6 @@
 !/self-c/
 !/self-c/**/
 !/self-c/**/*.c
+!/self-c/build.zig
+!/self-c/build.zig.zon
+!/self-c/do
