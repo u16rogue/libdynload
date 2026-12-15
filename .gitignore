@@ -4,6 +4,7 @@
 !/flake.nix
 !/flake.lock
 !/AGENTS.md
+!/LICENSE
 !/.jj.toml
 
 !/clanker-ref/
