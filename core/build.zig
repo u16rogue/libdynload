@@ -4,6 +4,11 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const sopts = b.addOptions(); // s(ource) options
+    sopts.addOption(
+        std.SemanticVersion,
+        "package_version",
+        std.SemanticVersion.parse(@import("build.zig.zon").version) catch @panic("cant parse build zon version")
+    );
 
     const bopt_build_static = b.option(bool, "build_static", "build a static library. this will also enable the library's extern C api. (default: false)") orelse false;
     sopts.addOption(bool, "build_static", bopt_build_static);
