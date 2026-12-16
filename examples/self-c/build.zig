@@ -33,7 +33,7 @@ pub fn build(b: *std.Build) void {
                 b.dependency("libdynload_windows", .{
                     .target = target,
                     .optimize = optimize,
-                    .build_static = true,
+                    .build_as = .static,
                 }).artifact("libdynload-windows")
             );
             break :root_module m;

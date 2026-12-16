@@ -1,17 +1,21 @@
 const std = @import("std");
 
+const BuildAs = enum { none, static };
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const sopts = b.addOptions(); // s(ource) options
-    sopts.addOption(
-        std.SemanticVersion,
-        "package_version",
-        std.SemanticVersion.parse(@import("build.zig.zon").version) catch @panic("cant parse build zon version")
-    );
 
-    const bopt_build_static = b.option(bool, "build_static", "build a static library. this will also enable the library's extern C api. (default: false)") orelse false;
-    sopts.addOption(bool, "build_static", bopt_build_static);
+    const bopts = .{ // b(uild) options
+        .build_as = b.option(BuildAs, "build_as", "library built as. this will also enable the library's extern C api. default: none (zig module only) [none, static]") orelse .none,
+    };
+
+    const sopts = sopts: { // s(ource) options
+        const sopts = b.addOptions();
+        sopts.addOption(std.SemanticVersion, "package_version", std.SemanticVersion.parse(@import("build.zig.zon").version) catch @panic("cant parse build zon version"));
+        sopts.addOption(BuildAs, "build_as", bopts.build_as);
+        break :sopts sopts;
+    };
 
     const module = b.addModule("libdynload-windows", .{
         .root_source_file = b.path("src/root.zig"),
@@ -22,14 +26,13 @@ pub fn build(b: *std.Build) void {
         },
     });
 
-    if (bopt_build_static) {
-        const lib_static = b.addLibrary(.{
+    switch (bopts.build_as) {
+        .static => b.installArtifact(b.addLibrary(.{
             .name = "libdynload-windows",
             .root_module = module,
             .linkage = .static,
-        });
-
-        b.installArtifact(lib_static);
+        })),
+        .none => {},
     }
 
     const test_step = b.step("test", "Run tests");
