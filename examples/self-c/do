@@ -5,9 +5,69 @@ printErr() {
     printf '\033[37m[\033[91merr\033[37m]\033[0m %s\n' "$1" >&2
 }
 
+printLog() {
+    printf '\033[37m[log]\033[0m %s\n' "$1" >&2
+}
+
 die() {
     printErr "$1"
     exit 1
+}
+
+jsonStr() {
+    local s="${1//\\/\\\\}"
+    printf '"%s"' "${s//\"/\\\"}"
+}
+
+# Writes compile_commands.json for clangd. The system includes and defines are
+# taken from what `zig cc` itself passes to cc1 for the example's target, so it
+# follows the zig in PATH. Keep the per file flags in sync with build.zig.
+compileCommandsGen() {
+    local target="x86_64-windows-gnu"
+    local cc1
+    cc1="$(zig cc -target "$target" -E -v -x c /dev/null -o /dev/null 2>&1 | grep -m1 -- ' -cc1 ')" \
+        || die "could not get the cc1 invocation from zig cc"
+
+    local base_args=("clang" "--target=$target" "-std=gnu11" "-nostdinc")
+    local -a words
+    read -ra words <<< "$cc1"
+    local i
+    for (( i = 0; i < ${#words[@]} - 1; i++ )); do
+        case "${words[i]}" in
+            -isystem) base_args+=("-isystem" "${words[i + 1]//\"/}") ;;
+            -D)       base_args+=("-D${words[i + 1]//\"/}") ;;
+        esac
+    done
+
+    local dir="$PWD"
+    local entries=()
+    local file extra
+    while IFS='|' read -r file extra; do
+        local args=("${base_args[@]}")
+        [[ -n "$extra" ]] && args+=("-I" "$dir/$extra")
+        args+=("-c" "$dir/$file")
+        local joined="" arg
+        for arg in "${args[@]}"; do
+            joined+="${joined:+, }$(jsonStr "$arg")"
+        done
+        entries+=("$(printf '  {\n    "directory": %s,\n    "file": %s,\n    "arguments": [%s]\n  }' \
+            "$(jsonStr "$dir")" "$(jsonStr "$dir/$file")" "$joined")")
+    done <<'EOF'
+host.c|../../sdk/include
+dynlib.c|
+EOF
+
+    {
+        printf '[\n'
+        local n
+        for (( n = 0; n < ${#entries[@]}; n++ )); do
+            printf '%s' "${entries[n]}"
+            (( n < ${#entries[@]} - 1 )) && printf ','
+            printf '\n'
+        done
+        printf ']\n'
+    } > compile_commands.json
+    printLog "wrote $dir/compile_commands.json"
 }
 
 command -v zig &> /dev/null || die "zig is required, run this in the devshell"
@@ -15,7 +75,8 @@ command -v zig &> /dev/null || die "zig is required, run this in the devshell"
 cmd="${1:-}"
 (( $# )) && shift
 case "$cmd" in
-    build|build-debug) zig build --prefix .build/debug "$@" ;;
-    build-release)     zig build --prefix .build/release -Doptimize=ReleaseSafe "$@" ;;
-    *)                 die "usage: ./do <build (build-debug)|build-release> [args]" ;;
+    build|build-debug)     zig build --prefix .build/debug "$@" ;;
+    build-release)         zig build --prefix .build/release -Doptimize=ReleaseSafe "$@" ;;
+    gen-compile-commands)  compileCommandsGen ;;
+    *)                     die "usage: ./do <build (build-debug)|build-release|gen-compile-commands> [args]" ;;
 esac
