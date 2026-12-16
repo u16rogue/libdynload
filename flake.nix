@@ -10,20 +10,16 @@
         overlays = [
         ];
         perSystem = attr: lib.genAttrs systems (system: attr { pkgs = import nixpkgs { inherit system overlays; }; inherit system; });
-        subprojects = [
-            ./core
-        ];
-        callEach = pkgs: file: lib.pipe subprojects [
-            (lib.filter (path: builtins.pathExists (path + "/${file}")))
-            (map (path: lib.nameValuePair (baseNameOf path) (pkgs.callPackage (path + "/${file}") {})))
-            lib.listToAttrs
-        ];
     in {
         description = "dynamic loader for windows";
-        packages = perSystem ({ pkgs, ... }: callEach pkgs "package.nix");
-        devShells = perSystem ({ pkgs, ... }: let shells = callEach pkgs "shell.nix"; in shells // {
+        packages = perSystem ({ pkgs, ... }: {
+            default = pkgs.callPackage ./package.nix {};
+        });
+        devShells = perSystem ({ pkgs, ... }: {
             default = pkgs.mkShellNoCC {
-                inputsFrom = lib.attrValues shells;
+                inputsFrom = [
+                    ( pkgs.callPackage ./shell.nix {} )
+                ];
                 packages = with pkgs; [
                     git jujutsu
                     nil bash-language-server shellcheck lua-language-server clang-tools

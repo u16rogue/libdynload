@@ -18,13 +18,20 @@
 
 #!/secretspec.toml
 #!/secrets/
-
-!/scripts/
-
 !/.ignore
 !/.nvim.lua
 !/snippets.json
 
-!/core/
+!/build.zig
+!/build.zig.zon
+!/build.zig.zon.nix
+!/do
+!/package.nix
+!/shell.nix
+!/src/
+!/src/**/
+!/src/**/*.zig
+
 !/sdk/
 !/examples/
+!/scripts/
