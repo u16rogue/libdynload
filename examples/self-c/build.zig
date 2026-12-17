@@ -36,6 +36,7 @@ pub fn build(b: *std.Build) void {
                     .build_as = .static,
                 }).artifact("libdynload-windows")
             );
+            m.linkSystemLibrary("shlwapi", .{});
             break :root_module m;
         },
     });

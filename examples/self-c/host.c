@@ -1,27 +1,101 @@
+#include <windows.h>
+#include <shlwapi.h>
+
 #include <stdint.h>
 #include <stdio.h>
 
 #include <libdynload/ldl-windows.h>
 
-int main(int argc, const char ** argv) {
-    uint32_t major = UINT32_MAX;
-    uint32_t minor = UINT32_MAX;
-    uint32_t patch = UINT32_MAX;
+#define printDbg(fmt, ...) fprintf(stderr, "dbg: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printLog(fmt, ...) fprintf(stderr, "log: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printWrn(fmt, ...) fprintf(stderr, "wrn: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printErr(fmt, ...) fprintf(stderr, "err: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+
+int main(void) {
+    const char * const dynlib_filename = "\\dynlib.dll";
+    const uint32_t dynlib_filename_len = strlen(dynlib_filename);
+
+    int      ret_code   = 1;
+    DWORD    last_error = ERROR_SUCCESS;
+    uint32_t major      = UINT32_MAX;
+    uint32_t minor      = UINT32_MAX;
+    uint32_t patch      = UINT32_MAX;
 
     if (ldlwin_metaInfoVer(&major, &minor, &patch) != ldlwin_Status_ok) {
-        fprintf(stderr, "[err] ldlwin_metaInfoVer: failed\n");
+        printErr("ldlwin_metaInfoVer: failed");
         return 1;
     }
 
-    printf("ldlwin_metaInfoVer: %d.%d.%d\n", major, minor, patch);
+    printLog("ldlwin_metaInfoVer: %d.%d.%d", major, minor, patch);
 
     if (major == UINT32_MAX
     ||  minor == UINT32_MAX
     ||  patch == UINT32_MAX
     ){
-        fprintf(stderr, "[wrn] ldlwin_metaInfoVer: querying did not fill in the fields properly\n");
+        printWrn("ldlwin_metaInfoVer: querying did not fill in the fields properly");
         return 2;
     }
 
-    return 0;
+    char path_buffer[MAX_PATH];
+    memset(path_buffer, 0, sizeof(path_buffer));
+    DWORD path_len = GetModuleFileNameA(NULL, path_buffer, ARRAYSIZE(path_buffer));
+    if ((last_error = GetLastError()) != ERROR_SUCCESS || path_len == 0) {
+        printErr("failed to obtain self file. path_len='%lu', last_error='%lu'", path_len, last_error);
+        return 1;
+    }
+    printDbg("path_buffer='%s', path_len='%lu'", path_buffer, path_len);
+
+    if (PathRemoveFileSpecA(path_buffer) != TRUE) {
+        printErr("PathRemoveFileSpecA: failed to trim path");
+        return 1;
+    }
+
+    path_len = strlen(path_buffer);
+    printDbg("path_buffer(trimmed)='%s', path_len='%lu'", path_buffer, path_len);
+
+    if (path_len + dynlib_filename_len + 1 >= ARRAYSIZE(path_buffer)) {
+        printErr("path_len='%lu' + %d + '\\0' >= %d :: cant append '%s' to target path as buffer is too small", path_len, dynlib_filename_len, ARRAYSIZE(path_buffer), dynlib_filename);
+        return 1;
+    }
+
+    strcat(path_buffer, dynlib_filename);
+    path_len = strlen(path_buffer);
+    printDbg("path_buffer(substitute)='%s', path_len='%lu'", path_buffer, path_len);
+
+    HANDLE dynlib_hfile = CreateFileA(path_buffer, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (dynlib_hfile == INVALID_HANDLE_VALUE) {
+        printErr("path_buffer='%s', last_error='%lu' :: failed to open file", path_buffer, GetLastError());
+        return 1;
+    }
+
+    const DWORD dynlib_filesz = GetFileSize(dynlib_hfile, NULL);
+    if (dynlib_filesz == 0 || dynlib_filesz == INVALID_FILE_SIZE) {
+        printErr("dynlib_filesz='%lu', last_error='%lu' :: failed to read dynlib file", dynlib_filesz, GetLastError());
+        goto err_lastdefer_dynlib_hfile;
+    }
+    printDbg("dynlib_filesz='%lu'", dynlib_filesz);
+
+    void * const dynlib_buffer = malloc(dynlib_filesz);
+    if (dynlib_buffer == NULL) {
+        printErr("dynlib_filesz='%lu' :: failed to allocate dynlib_buffer", dynlib_filesz);
+        goto err_lastdefer_dynlib_hfile;
+    }
+
+    DWORD dynlib_nread = 0;
+    if (ReadFile(dynlib_hfile, dynlib_buffer, dynlib_filesz, &dynlib_nread, NULL) != TRUE || dynlib_nread != dynlib_filesz) {
+        printErr("path_buffer='%s', dynlib_nread='%lu', last_error='%lu' :: failed to read file", path_buffer, dynlib_nread, GetLastError());
+        goto err_lastdefer_dynlib_buffer;
+    }
+
+    if (*(const uint16_t* const)dynlib_buffer != *(const uint16_t* const)"MZ") {
+        printErr("dynlib_buffer[0..1]='%x' :: failed to read file", *(const uint16_t* const)dynlib_buffer);
+        goto err_lastdefer_dynlib_buffer;
+    }
+    printDbg("dynlib_buffer[0..1]='%x'", *(const uint16_t* const)dynlib_buffer);
+
+    ret_code = 0; // set to success with no error
+    err_lastdefer_dynlib_buffer: free(dynlib_buffer);
+    err_lastdefer_dynlib_hfile: CloseHandle(dynlib_hfile);
+
+    return ret_code;
 }
