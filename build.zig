@@ -40,7 +40,7 @@ pub fn build(b: *std.Build) void {
         break :sopts sopts;
     };
 
-    const module = b.addModule("libdynload-windows", .{
+    const module = b.addModule("libdynload", .{
         .root_source_file = b.path("src/root.zig"),
         .target = target,
         .optimize = optimize,
@@ -52,7 +52,7 @@ pub fn build(b: *std.Build) void {
     switch (bopts.build_as) {
         .static => {
             const lib = b.addLibrary(.{
-                .name = "libdynload-windows",
+                .name = "libdynload",
                 .root_module = module,
                 .linkage = .static,
             });

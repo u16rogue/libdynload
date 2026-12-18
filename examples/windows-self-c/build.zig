@@ -30,12 +30,12 @@ pub fn build(b: *std.Build) void {
             m.addCSourceFile(.{ .file = b.path("host.c") });
             m.addIncludePath(b.path("../../sdk/include"));
             m.linkLibrary(
-                b.dependency("libdynload_windows", .{
+                b.dependency("libdynload", .{
                     .target   = target,
                     .optimize = optimize,
                     .build_as = .static,
                     .log_to   = .provided,
-                }).artifact("libdynload-windows")
+                }).artifact("libdynload")
             );
             m.linkSystemLibrary("shlwapi", .{});
             break :root_module m;

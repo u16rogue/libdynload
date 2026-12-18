@@ -10,21 +10,21 @@ A library dynamic loader for windows
         * `none` - Build nothing. Only available as a zig module.
         * `static` - Build a static library.
     * Zig: `build_as` ex. `-Dbuild_as=static`, `.{ .build_as = .static }`
-    * Nix: `buildAs` ex. `(libdynload-windows.overrideAttrs { buildAs = "static"; })`
+    * Nix: `buildAs` ex. `(libdynload.overrideAttrs { buildAs = "static"; })`
 * Log to - Library log message sink
     * Values
         * `nothing` - disables all logging
         * `builtin` - uses the builtin logger
         * `provided` - logger sink is provided to the library
     * Zig: `log_to` ex. `-Dlog_to=provided`, `.{ .log_to = .provided }`
-    * Nix: `logTo` ex. `(libdynload-windows.overrideAttrs { logTo = "provided"; })`
+    * Nix: `logTo` ex. `(libdynload.overrideAttrs { logTo = "provided"; })`
 
 ### Using ldl-windows as a zig module
 
 <!-- TODO: add update for release -->
-1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload-windows`)
+1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload`)
     ```sh
-    zig fetch --save git+https://github.com/u16rogue/libdynload-windows
+    zig fetch --save git+https://github.com/u16rogue/libdynload
     ```
 
 2. Include it to your project's `build.zig`
@@ -32,13 +32,13 @@ A library dynamic loader for windows
     b.createModule(.{
         .imports = &.{
             .{
-                .name = "libdynload-windows",
-                .module = b.dependency("libdynload_windows", .{
+                .name = "libdynload",
+                .module = b.dependency("libdynload", .{
                     .target   = target,
                     .optimize = optimize,
                     .build_as = .none,
                     .log_to   = .builtin,
-                }).module("libdynload-windows"),
+                }).module("libdynload"),
             },
         },
     });
@@ -46,7 +46,7 @@ A library dynamic loader for windows
 
 3. Use it
     ```zig
-    const ldl_win = @import("libdynload-windows");
+    const ldl_win = @import("libdynload");
     ```
 
 ### Using ldl-windows as a static library
@@ -70,12 +70,12 @@ A library dynamic loader for windows
 
 1. Add the flake to your inputs
     ```nix
-    inputs.libdynload-windows.url = "git+https://github.com/u16rogue/libdynload-windows";
+    inputs.libdynload.url = "git+https://github.com/u16rogue/libdynload";
     ```
 
 2. Add it to your package. Only the static library is available for now and has to be explicitly picked with `.static`
     ```nix
-    buildInputs = [ inputs.libdynload-windows.packages.${system}.libdynload-windows.static ];
+    buildInputs = [ inputs.libdynload.packages.${system}.libdynload.static ];
     ```
 
 ## Developing ldl-windows with nix

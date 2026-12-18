@@ -13,8 +13,8 @@
     in {
         description = "dynamic loader for windows";
         packages = perSystem ({ pkgs, ... }: rec {
-            libdynload-windows = pkgs.callPackage ./package.nix {};
-            default = libdynload-windows;
+            libdynload = pkgs.callPackage ./package.nix {};
+            default = libdynload;
         });
         devShells = perSystem ({ pkgs, ... }: {
             default = pkgs.mkShellNoCC {

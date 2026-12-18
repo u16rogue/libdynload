@@ -4,7 +4,7 @@
     .fingerprint = 0xb994a8a1235fbc99,
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
-        .libdynload_windows = .{
+        .libdynload = .{
             .path = "../..",
         },
     },
