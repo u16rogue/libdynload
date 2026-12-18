@@ -76,9 +76,9 @@ A library dynamic loader
     inputs.libdynload.url = "git+https://github.com/u16rogue/libdynload";
     ```
 
-2. Add it to your package. Only the static library is available for now and has to be explicitly picked with `.static`
+2. Add it to your package. Only the static library is available for now and can be explicitly picked with `.static`
     ```nix
-    buildInputs = [ inputs.libdynload.packages.${system}.libdynload.static ];
+    buildInputs = [ inputs.libdynload.packages.${system}.libdynload ];
     ```
 
 ## Developing libdynload with nix

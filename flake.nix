@@ -7,8 +7,7 @@
     outputs = inputs@{ nixpkgs, ... }: let
         inherit (nixpkgs) lib;
         systems = [ "x86_64-linux" ];
-        overlays = [
-        ];
+        overlays = [];
         perSystem = attr: lib.genAttrs systems (system: attr { pkgs = import nixpkgs { inherit system overlays; }; inherit system; });
     in {
         description = "dynamic loader for windows";

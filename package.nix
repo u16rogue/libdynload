@@ -28,13 +28,12 @@ in stdenvNoCC.mkDerivation (finalAttrs: {
     '';
 
     # build.zig's `build_as` and `log_to`, attributes instead of arguments so `overrideAttrs` reaches them
-    buildAs = "dynamic";
+    buildAs = "static";
     logTo = "builtin";
 
-    # the throw has to stay inside an attribute, anywhere earlier it would also fire when reaching for `.static`
     buildPhase = let
-        build_as = if finalAttrs.buildAs == "dynamic"
-            then throw "libdynload is only available as a static library for now, explicitly use `libdynload.static`"
+        build_as = if finalAttrs.buildAs != "static"
+            then throw "libdynload for nix is only available as a static library for now, explicitly"
             else finalAttrs.buildAs;
     in ''
         runHook preBuild
@@ -58,7 +57,7 @@ in stdenvNoCC.mkDerivation (finalAttrs: {
     passthru.static = finalAttrs.finalPackage.overrideAttrs { buildAs = "static"; };
 
     meta = {
-        description = "dynamic loader for windows";
+        description = "library dynamic loader";
         platforms = lib.platforms.linux;
     };
 })
