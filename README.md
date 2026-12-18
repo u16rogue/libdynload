@@ -50,6 +50,23 @@ zig build --prefix .build/release -Doptimize=ReleaseSafe -Dbuild_as=static -Dlog
 #include <libdynload/ldl-windows.h>
 ```
 
+### Using ldl-windows with nix
+
+1. Add the flake to your inputs
+```nix
+inputs.libdynload-windows.url = "git+https://github.com/u16rogue/libdynload-windows";
+```
+
+2. Add it to your package. Only the static library is available for now and has to be explicitly picked with `.static`
+```nix
+buildInputs = [ inputs.libdynload-windows.packages.${system}.libdynload-windows.static ];
+```
+
+3. Build options are changed with `overrideAttrs`
+```nix
+(libdynload-windows.overrideAttrs { logTo = "provided"; }).static
+```
+
 ## Developing ldl-windows with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.
 ```sh

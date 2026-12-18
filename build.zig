@@ -50,11 +50,15 @@ pub fn build(b: *std.Build) void {
     });
 
     switch (bopts.build_as) {
-        .static => b.installArtifact(b.addLibrary(.{
-            .name = "libdynload-windows",
-            .root_module = module,
-            .linkage = .static,
-        })),
+        .static => {
+            const lib = b.addLibrary(.{
+                .name = "libdynload-windows",
+                .root_module = module,
+                .linkage = .static,
+            });
+            lib.installHeadersDirectory(b.path("sdk/include"), "", .{});
+            b.installArtifact(lib);
+        },
         .none => {},
     }
 

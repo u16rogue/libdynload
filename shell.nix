@@ -1,5 +1,5 @@
 { mkShellNoCC, callPackage, linkFarm, vimPlugins, zon2nix, zls_0_17, ... }: mkShellNoCC {
-    inputsFrom = [ (callPackage ./package.nix {}) ];
+    inputsFrom = [ (callPackage ./package.nix {}).static ];
     packages = [
         zon2nix
         # editor, zls has to match package.nix's zig

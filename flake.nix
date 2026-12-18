@@ -12,8 +12,9 @@
         perSystem = attr: lib.genAttrs systems (system: attr { pkgs = import nixpkgs { inherit system overlays; }; inherit system; });
     in {
         description = "dynamic loader for windows";
-        packages = perSystem ({ pkgs, ... }: {
-            default = pkgs.callPackage ./package.nix {};
+        packages = perSystem ({ pkgs, ... }: rec {
+            libdynload-windows = pkgs.callPackage ./package.nix {};
+            default = libdynload-windows;
         });
         devShells = perSystem ({ pkgs, ... }: {
             default = pkgs.mkShellNoCC {
