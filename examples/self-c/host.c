@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <windows.h>
 #include <shlwapi.h>
 
@@ -93,6 +94,7 @@ int main(void) {
     }
     printDbg("dynlib_buffer[0..1]='%x'", *(const uint16_t* const)dynlib_buffer);
 
+    assert(ret_code == 1); // ret_code must be pre set to an error status before reaching this point for our err_lastdefer labels
     ret_code = 0; // set to success with no error
     err_lastdefer_dynlib_buffer: free(dynlib_buffer);
     err_lastdefer_dynlib_hfile: CloseHandle(dynlib_hfile);

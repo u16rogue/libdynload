@@ -7,7 +7,11 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const bopts = .{ // b(uild) options
-        .build_as = b.option(BuildAs, "build_as", "library built as. this will also enable the library's extern C api. default: none (zig module only) [none, static]") orelse .none,
+        .build_as = b.option(
+            BuildAs,
+            "build_as",
+            "library built as. this will also enable the library's extern C api. default: none [none (zig module only), static]"
+        ) orelse std.debug.panic("the build option 'build_as' was not set.", .{}),
     };
 
     const sopts = sopts: { // s(ource) options
