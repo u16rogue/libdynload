@@ -31,9 +31,10 @@ pub fn build(b: *std.Build) void {
             m.addIncludePath(b.path("../../sdk/include"));
             m.linkLibrary(
                 b.dependency("libdynload_windows", .{
-                    .target = target,
+                    .target   = target,
                     .optimize = optimize,
                     .build_as = .static,
+                    .log_to   = .provided,
                 }).artifact("libdynload-windows")
             );
             m.linkSystemLibrary("shlwapi", .{});

@@ -12,9 +12,18 @@
 #define printWrn(fmt, ...) fprintf(stderr, "wrn: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 #define printErr(fmt, ...) fprintf(stderr, "err: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 
+void _ldlLog(ldlwin_LogLevel level, const char * messagez, const uint32_t length) {
+    fprintf(stderr, "ldl-win :: %s", messagez);
+}
+
 int main(void) {
     const char * const dynlib_filename = "\\dynlib.dll";
     const uint32_t dynlib_filename_len = strlen(dynlib_filename);
+
+    if (ldlwin_logSetFn(_ldlLog) != ldlwin_Status_ok) {
+        printErr("failed to set ldl-win logger");
+        return 1;
+    }
 
     int      ret_code   = 1;
     DWORD    last_error = ERROR_SUCCESS;
