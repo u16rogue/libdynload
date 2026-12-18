@@ -6,7 +6,7 @@
 const std = @import("std");
 const options = @import("options");
 
-var provided_logger: ldlwin_LoggerFnPtr = null;
+var provided_logger: ldl_LoggerFnPtr = null;
 
 pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral(), comptime format: []const u8, args: anytype) void {
     if (options.log_to != .provided) {
@@ -16,7 +16,7 @@ pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral
     // messages logged before the host provides a logger are dropped
     const logger = provided_logger orelse return;
 
-    const level: ldlwin_LogLevel = comptime switch (message_level) {
+    const level: ldl_LogLevel = comptime switch (message_level) {
         .debug => .dbg,
         .info  => .log,
         .warn  => .wrn,
@@ -33,35 +33,35 @@ pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral
     logger(level, buffer[0..writer.end :0], @intCast(writer.end));
 }
 
-pub const ldlwin_LoggerFnPtr = ?*const fn (level: ldlwin_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
+pub const ldl_LoggerFnPtr = ?*const fn (level: ldl_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
 
-pub const ldlwin_Status = enum (u8) {
+pub const ldl_Status = enum (u8) {
     ok       = 0,
     err      = 1,
     disabled = 2,
 };
 
-pub const ldlwin_LogLevel = enum (u8) {
+pub const ldl_LogLevel = enum (u8) {
     dbg = 0,
     log = 1,
     wrn = 2,
     err = 3,
 };
 
-pub fn ldlwin_metaInfoVer(
+pub fn ldl_metaInfoVer(
     out_vmajor: ?*u32,
     out_vminor: ?*u32,
     out_vpatch: ?*u32,
-) callconv(.c) ldlwin_Status {
+) callconv(.c) ldl_Status {
     if (out_vmajor) |p| p.* = options.package_version.major;
     if (out_vminor) |p| p.* = options.package_version.minor;
     if (out_vpatch) |p| p.* = options.package_version.patch;
     return .ok;
 }
 
-pub fn ldlwin_logSetFn(
-    pfn_logger: ldlwin_LoggerFnPtr,
-) callconv(.c) ldlwin_Status {
+pub fn ldl_logSetFn(
+    pfn_logger: ldl_LoggerFnPtr,
+) callconv(.c) ldl_Status {
     if (options.log_to != .provided) {
         return .disabled;
     }
@@ -82,7 +82,7 @@ comptime {
             // export all functions that are using the c calling convention
             .@"fn" => |v| {
                 if (v.attrs.@"callconv".eql(.c)) {
-                    if (!std.mem.startsWith(u8, decl_name, "ldlwin_")) {
+                    if (!std.mem.startsWith(u8, decl_name, "ldl_")) {
                         @compileError("c api function does not follow the prefixed convention");
                     }
                     @export(&decl_field, .{ .name = decl_name, .linkage = .strong, .visibility = .hidden });

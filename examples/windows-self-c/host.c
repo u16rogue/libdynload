@@ -5,14 +5,14 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <libdynload/ldl-windows.h>
+#include <libdynload/libdynload.h>
 
 #define printDbg(fmt, ...) fprintf(stderr, "dbg: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 #define printLog(fmt, ...) fprintf(stderr, "log: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 #define printWrn(fmt, ...) fprintf(stderr, "wrn: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 #define printErr(fmt, ...) fprintf(stderr, "err: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 
-void _ldlLog(ldlwin_LogLevel level, const char * messagez, const uint32_t length) {
+void _ldlLog(ldl_LogLevel level, const char * messagez, const uint32_t length) {
     fprintf(stderr, "ldl-win :: %s", messagez);
 }
 
@@ -20,7 +20,7 @@ int main(void) {
     const char * const dynlib_filename = "\\dynlib.dll";
     const uint32_t dynlib_filename_len = strlen(dynlib_filename);
 
-    if (ldlwin_logSetFn(_ldlLog) != ldlwin_Status_ok) {
+    if (ldl_logSetFn(_ldlLog) != ldl_Status_ok) {
         printErr("failed to set ldl-win logger");
         return 1;
     }
@@ -31,18 +31,18 @@ int main(void) {
     uint32_t minor      = UINT32_MAX;
     uint32_t patch      = UINT32_MAX;
 
-    if (ldlwin_metaInfoVer(&major, &minor, &patch) != ldlwin_Status_ok) {
-        printErr("ldlwin_metaInfoVer: failed");
+    if (ldl_metaInfoVer(&major, &minor, &patch) != ldl_Status_ok) {
+        printErr("ldl_metaInfoVer: failed");
         return 1;
     }
 
-    printLog("ldlwin_metaInfoVer: %d.%d.%d", major, minor, patch);
+    printLog("ldl_metaInfoVer: %d.%d.%d", major, minor, patch);
 
     if (major == UINT32_MAX
     ||  minor == UINT32_MAX
     ||  patch == UINT32_MAX
     ){
-        printWrn("ldlwin_metaInfoVer: querying did not fill in the fields properly");
+        printWrn("ldl_metaInfoVer: querying did not fill in the fields properly");
         return 2;
     }
 

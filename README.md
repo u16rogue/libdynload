@@ -1,5 +1,8 @@
-# libdynload (windows)
-A library dynamic loader for windows
+# libdynload
+A library dynamic loader
+
+## Platform Targets
+* PE32+ (windows)
 
 ## Using
 
@@ -19,7 +22,7 @@ A library dynamic loader for windows
     * Zig: `log_to` ex. `-Dlog_to=provided`, `.{ .log_to = .provided }`
     * Nix: `logTo` ex. `(libdynload.overrideAttrs { logTo = "provided"; })`
 
-### Using ldl-windows as a zig module
+### Using libdynload as a zig module
 
 <!-- TODO: add update for release -->
 1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload`)
@@ -49,9 +52,9 @@ A library dynamic loader for windows
     const ldl_win = @import("libdynload");
     ```
 
-### Using ldl-windows as a static library
+### Using libdynload as a static library
 
-1. Prerequisite for dependencies. You can manually source these yourself or just [use nix to enter a development shell](#developing-ldl-windows-with-nix).
+1. Prerequisite for dependencies. You can manually source these yourself or just [use nix to enter a development shell](#developing-libdynload-with-nix).
     * Zig - see [build.zig.zon](./build.zig.zon)'s `minimum_zig_version` field for the version. Assume `0.17.x`
     * Git
 
@@ -63,10 +66,10 @@ A library dynamic loader for windows
 3. Use it with the provided [C headers](./sdk/include/) (as is or as a reference)
     ```c
     // -Isdk/include
-    #include <libdynload/ldl-windows.h>
+    #include <libdynload/libdynload.h>
     ```
 
-### Using ldl-windows with nix
+### Using libdynload with nix
 
 1. Add the flake to your inputs
     ```nix
@@ -78,7 +81,7 @@ A library dynamic loader for windows
     buildInputs = [ inputs.libdynload.packages.${system}.libdynload.static ];
     ```
 
-## Developing ldl-windows with nix
+## Developing libdynload with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.
     ```sh
     nix --extra-experimental-features 'nix-command flakes' develop

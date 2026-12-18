@@ -24,7 +24,7 @@ pub fn build(b: *std.Build) void {
         .log_to = b.option(
             LogTo,
             "log_to",
-            "Library logging method"
+            "Library log sink"
         ) orelse std.debug.panic("the build option 'log_to' was not set", .{}),
     };
 
