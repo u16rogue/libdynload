@@ -9,13 +9,31 @@ const options = @import("options");
 var provided_logger: ldlwin_LoggerFnPtr = null;
 
 pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral(), comptime format: []const u8, args: anytype) void {
-    std.debug.assert(provided_logger != null);
     if (options.log_to != .provided) {
         return;
     }
+
+    // messages logged before the host provides a logger are dropped
+    const logger = provided_logger orelse return;
+
+    const level: ldlwin_LogLevel = comptime switch (message_level) {
+        .debug => .dbg,
+        .info  => .log,
+        .warn  => .wrn,
+        .err   => .err,
+    };
+    const prefix = comptime if (scope == .default) "" else "(" ++ @tagName(scope) ++ "): ";
+
+    var buffer: [1024]u8 = undefined;
+    // reserve the last byte for the null terminator, messages that don't fit are truncated
+    var writer: std.Io.Writer = .fixed(buffer[0 .. buffer.len - 1]);
+    writer.print(prefix ++ format, args) catch {};
+    buffer[writer.end] = 0;
+
+    logger(level, buffer[0..writer.end :0], @intCast(writer.end));
 }
 
-pub const ldlwin_LoggerFnPtr = ?*fn (level: ldlwin_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
+pub const ldlwin_LoggerFnPtr = ?*const fn (level: ldlwin_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
 
 pub const ldlwin_Status = enum (u8) {
     ok       = 0,
@@ -48,12 +66,12 @@ pub fn ldlwin_logSetFn(
         return .disabled;
     }
 
-    if (logFn != null) {
+    if (provided_logger != null or pfn_logger == null) {
         return .err;
     }
 
     provided_logger = pfn_logger;
-    std.log.debug("log provider is set to provided function => {p}", .{ pfn_logger });
+    std.log.debug("log provider is set to provided function => {*}", .{ pfn_logger.? });
     return .ok;
 }
 

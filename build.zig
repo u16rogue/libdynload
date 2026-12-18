@@ -28,6 +28,10 @@ pub fn build(b: *std.Build) void {
         ) orelse std.debug.panic("the build option 'log_to' was not set", .{}),
     };
 
+    if (bopts.log_to == .provided and bopts.build_as != .static) {
+        std.debug.panic("the build option 'log_to=provided' requires 'build_as=static', the logger is provided through the C api", .{});
+    }
+
     const sopts = sopts: { // s(ource) options
         const sopts = b.addOptions();
         sopts.addOption(std.SemanticVersion, "package_version", std.SemanticVersion.parse(@import("build.zig.zon").version) catch std.debug.panic("cant parse build zon version", .{}));
