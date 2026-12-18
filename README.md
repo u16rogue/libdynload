@@ -21,33 +21,33 @@ A library dynamic loader for windows
 
 ### Using ldl-windows as a zig module
 
-1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload-windows`)
 <!-- TODO: add update for release -->
-```sh
-zig fetch --save git+https://github.com/u16rogue/libdynload-windows
-```
+1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload-windows`)
+    ```sh
+    zig fetch --save git+https://github.com/u16rogue/libdynload-windows
+    ```
 
 2. Include it to your project's `build.zig`
-```zig
-b.createModule(.{
-    .imports = &.{
-        .{
-            .name = "libdynload-windows",
-            .module = b.dependency("libdynload_windows", .{
-                .target   = target,
-                .optimize = optimize,
-                .build_as = .none,
-                .log_to   = .builtin,
-            }).module("libdynload-windows"),
+    ```zig
+    b.createModule(.{
+        .imports = &.{
+            .{
+                .name = "libdynload-windows",
+                .module = b.dependency("libdynload_windows", .{
+                    .target   = target,
+                    .optimize = optimize,
+                    .build_as = .none,
+                    .log_to   = .builtin,
+                }).module("libdynload-windows"),
+            },
         },
-    },
-});
-```
+    });
+    ```
 
 3. Use it
-```zig
-const ldl_win = @import("libdynload-windows");
-```
+    ```zig
+    const ldl_win = @import("libdynload-windows");
+    ```
 
 ### Using ldl-windows as a static library
 
@@ -56,33 +56,33 @@ const ldl_win = @import("libdynload-windows");
     * Git
 
 2. Build the library
-```sh
-zig build --prefix .build/release -Doptimize=ReleaseSafe -Dbuild_as=static -Dlog_to=builtin "$@" ;;
-```
+    ```sh
+    zig build --prefix .build/release -Doptimize=ReleaseSafe -Dbuild_as=static -Dlog_to=builtin "$@" ;;
+    ```
 
 3. Use it with the provided [C headers](./sdk/include/) (as is or as a reference)
-```c
-// -Isdk/include
-#include <libdynload/ldl-windows.h>
-```
+    ```c
+    // -Isdk/include
+    #include <libdynload/ldl-windows.h>
+    ```
 
 ### Using ldl-windows with nix
 
 1. Add the flake to your inputs
-```nix
-inputs.libdynload-windows.url = "git+https://github.com/u16rogue/libdynload-windows";
-```
+    ```nix
+    inputs.libdynload-windows.url = "git+https://github.com/u16rogue/libdynload-windows";
+    ```
 
 2. Add it to your package. Only the static library is available for now and has to be explicitly picked with `.static`
-```nix
-buildInputs = [ inputs.libdynload-windows.packages.${system}.libdynload-windows.static ];
-```
+    ```nix
+    buildInputs = [ inputs.libdynload-windows.packages.${system}.libdynload-windows.static ];
+    ```
 
 ## Developing ldl-windows with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.
-```sh
-nix --extra-experimental-features 'nix-command flakes' develop
-```
+    ```sh
+    nix --extra-experimental-features 'nix-command flakes' develop
+    ```
 
 ## [Examples](./examples/)
 
