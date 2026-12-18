@@ -2,9 +2,9 @@
 .*
 !/.gitignore
 
-!/self-c/
-!/self-c/**/
-!/self-c/**/*.c
-!/self-c/build.zig
-!/self-c/build.zig.zon
-!/self-c/do
+!/windows-self-c/
+!/windows-self-c/**/
+!/windows-self-c/**/*.c
+!/windows-self-c/build.zig
+!/windows-self-c/build.zig.zon
+!/windows-self-c/do

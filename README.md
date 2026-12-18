@@ -3,6 +3,22 @@ A library dynamic loader for windows
 
 ## Using
 
+### Build Options
+
+* Build As - Determines how the library is utilized and consumed.
+    * Values
+        * `none` - Build nothing. Only available as a zig module.
+        * `static` - Build a static library.
+    * Zig: `build_as` ex. `-Dbuild_as=static`, `.{ .build_as = .static }`
+    * Nix: `buildAs` ex. `(libdynload-windows.overrideAttrs { buildAs = "static"; })`
+* Log to - Library log message sink
+    * Values
+        * `nothing` - disables all logging
+        * `builtin` - uses the builtin logger
+        * `provided` - logger sink is provided to the library
+    * Zig: `log_to` ex. `-Dlog_to=provided`, `.{ .log_to = .provided }`
+    * Nix: `logTo` ex. `(libdynload-windows.overrideAttrs { logTo = "provided"; })`
+
 ### Using ldl-windows as a zig module
 
 1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload-windows`)
@@ -60,11 +76,6 @@ inputs.libdynload-windows.url = "git+https://github.com/u16rogue/libdynload-wind
 2. Add it to your package. Only the static library is available for now and has to be explicitly picked with `.static`
 ```nix
 buildInputs = [ inputs.libdynload-windows.packages.${system}.libdynload-windows.static ];
-```
-
-3. Build options are changed with `overrideAttrs`
-```nix
-(libdynload-windows.overrideAttrs { logTo = "provided"; }).static
 ```
 
 ## Developing ldl-windows with nix
