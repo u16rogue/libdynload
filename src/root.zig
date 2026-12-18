@@ -17,3 +17,7 @@ pub const std_options = std.Options { .logFn = logFn };
 test {
     _ = std.testing.refAllDecls(@This());
 }
+
+comptime {
+    _ = c_api;
+}

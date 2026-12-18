@@ -1,19 +1,62 @@
 # libdynload (windows)
 A library dynamic loader for windows
 
-## Using ldl-windows as a zig dependency
+## Using
 
-## Using ldl-windows with cmake (+cpm)
+### Using ldl-windows as a zig module
 
-## Using ldl-windows with the C API and SDK
+1. Fetch the package (`zig fetch --save git+https://<platform>/u16rogue/libdynload-windows`)
+<!-- TODO: add update for release -->
+```sh
+zig fetch --save git+https://github.com/u16rogue/libdynload-windows
+```
 
-## Using ldl-windows as a nix package
+2. Include it to your project's `build.zig`
+```zig
+b.createModule(.{
+    .imports = &.{
+        .{
+            .name = "libdynload-windows",
+            .module = b.dependency("libdynload_windows", .{
+                .target   = target,
+                .optimize = optimize,
+                .build_as = .none,
+                .log_to   = .builtin,
+            }).module("libdynload-windows"),
+        },
+    },
+});
+```
 
-## Developing ldl-windows
+3. Use it
+```zig
+const ldl_win = @import("libdynload-windows");
+```
+
+### Using ldl-windows as a static library
+
+1. Prerequisite for dependencies. You can manually source these yourself or just [use nix to enter a development shell](#developing-ldl-windows-with-nix).
+    * Zig - see [build.zig.zon](./build.zig.zon)'s `minimum_zig_version` field for the version. Assume `0.17.x`
+    * Git
+
+2. Build the library
+```sh
+zig build --prefix .build/release -Doptimize=ReleaseSafe -Dbuild_as=static -Dlog_to=builtin "$@" ;;
+```
+
+3. Use it with the provided [C headers](./sdk/include/) (as is or as a reference)
+```c
+// -Isdk/include
+#include <libdynload/ldl-windows.h>
+```
+
+## Developing ldl-windows with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.
 ```sh
 nix --extra-experimental-features 'nix-command flakes' develop
 ```
+
+## [Examples](./examples/)
 
 ## License
 [LGPL v2.1](./LICENSE)
