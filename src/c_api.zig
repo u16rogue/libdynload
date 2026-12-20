@@ -8,6 +8,21 @@ const options = @import("options");
 
 var provided_logger: ldl_LoggerFnPtr = null;
 
+pub const ldl_LoggerFnPtr = ?*const fn (level: ldl_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
+
+pub const ldl_Status = enum (u8) {
+    ok       = 0,
+    err      = 1,
+    disabled = 2,
+};
+
+pub const ldl_LogLevel = enum (u8) {
+    dbg = 0,
+    log = 1,
+    wrn = 2,
+    err = 3,
+};
+
 pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral(), comptime format: []const u8, args: anytype) void {
     if (options.log_to != .provided) {
         return;
@@ -32,21 +47,6 @@ pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral
 
     logger(level, buffer[0..writer.end :0], @intCast(writer.end));
 }
-
-pub const ldl_LoggerFnPtr = ?*const fn (level: ldl_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
-
-pub const ldl_Status = enum (u8) {
-    ok       = 0,
-    err      = 1,
-    disabled = 2,
-};
-
-pub const ldl_LogLevel = enum (u8) {
-    dbg = 0,
-    log = 1,
-    wrn = 2,
-    err = 3,
-};
 
 pub fn ldl_metaInfoVer(
     out_vmajor: ?*u32,

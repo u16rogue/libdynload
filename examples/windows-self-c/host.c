@@ -13,7 +13,7 @@
 #define printErr(fmt, ...) fprintf(stderr, "err: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 
 void _ldlLog(ldl_LogLevel level, const char * messagez, const uint32_t length) {
-    fprintf(stderr, "ldl-win :: %s", messagez);
+    fprintf(stderr, "ldl: %s\n", messagez);
 }
 
 int main(void) {
