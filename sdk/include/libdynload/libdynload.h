@@ -3,6 +3,14 @@
 
 #include <stdint.h>
 
+// define LDL_DYNAMIC when linking against the shared library (dynload.dll), on windows the calls then
+// go through the import table directly instead of the import library's thunks
+#if defined(_WIN32) && defined(LDL_DYNAMIC)
+    #define LDL_API __declspec(dllimport)
+#else
+    #define LDL_API
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif // #ifdef __cplusplus
@@ -15,7 +23,7 @@ typedef enum {
 
 typedef uint8_t ldl_Status;
 
-ldl_Status ldl_metaInfoVer(
+LDL_API ldl_Status ldl_metaInfoVer(
     uint32_t* out_vmajor,
     uint32_t* out_vminor,
     uint32_t* out_vpatch
@@ -31,7 +39,7 @@ typedef uint8_t ldl_LogLevel;
 typedef void(*ldl_LoggerFnPtr)(ldl_LogLevel level, const char * messagez, const uint32_t length);
 
 /// Set the logger if ldl was built with `log_to` set to `provided`.
-ldl_Status ldl_logSetFn(
+LDL_API ldl_Status ldl_logSetFn(
     ldl_LoggerFnPtr pfn_logger
 );
 

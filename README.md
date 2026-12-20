@@ -11,9 +11,10 @@ A library dynamic loader
 * Build As - Determines how the library is utilized and consumed.
     * Values
         * `none` - Build nothing. Only available as a zig module.
-        * `static` - Build a static library.
+        * `static` - Build a static library (`libdynload.a`, `dynload.lib` on windows).
+        * `dynamic` - Build a shared library (`libdynload.so`, `dynload.dll` + its import library `dynload.lib` on windows).
     * Zig: `build_as` ex. `-Dbuild_as=static`, `.{ .build_as = .static }`
-    * Nix: `buildAs` ex. `(libdynload.overrideAttrs { buildAs = "static"; })`
+    * Nix: `buildAs` ex. `(libdynload.overrideAttrs { buildAs = "dynamic"; })`, or the `.static` and `.dynamic` variants
 * Log to - Library log message sink
     * Values
         * `nothing` - disables all logging
@@ -52,18 +53,18 @@ A library dynamic loader
     const ldl_win = @import("libdynload");
     ```
 
-### Using libdynload as a static library
+### Using libdynload as a static or shared library
 
 1. Prerequisite for dependencies. You can manually source these yourself or just [use nix to enter a development shell](#developing-libdynload-with-nix).
     * Zig - see [build.zig.zon](./build.zig.zon)'s `minimum_zig_version` field for the version. Assume `0.17.x`
     * Git
 
-2. Build the library
+2. Build the library, `-Dtarget` picks the platform (ex. `x86_64-windows-gnu`, `x86_64-linux-gnu`), the host's by default
     ```sh
-    zig build --prefix .build/release -Doptimize=ReleaseSafe -Dbuild_as=static -Dlog_to=builtin "$@" ;;
+    zig build --prefix .build/release -Doptimize=ReleaseSafe -Dbuild_as=static -Dlog_to=builtin
     ```
 
-3. Use it with the provided [C headers](./sdk/include/) (as is or as a reference)
+3. Use it with the provided [C headers](./sdk/include/) (as is or as a reference). Define `LDL_DYNAMIC` when linking against the shared library
     ```c
     // -Isdk/include
     #include <libdynload/libdynload.h>
@@ -76,10 +77,12 @@ A library dynamic loader
     inputs.libdynload.url = "git+https://github.com/u16rogue/libdynload";
     ```
 
-2. Add it to your package. Only the static library is available for now and can be explicitly picked with `.static`
+2. Add it to your package. It's the static library by default, `.static` and `.dynamic` pick one explicitly
     ```nix
     buildInputs = [ inputs.libdynload.packages.${system}.libdynload ];
     ```
+    * The package builds for its package set's `hostPlatform`, so `pkgsCross.<platform>.callPackage` on the flake's `package.nix` cross compiles it
+    * `libdynload-x86_64-windows` is the windows build (`pkgsCross.mingw-ucrt-x86_64`) ex. `inputs.libdynload.packages.${system}.libdynload-x86_64-windows.dynamic`
 
 ## Developing libdynload with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.
@@ -88,6 +91,7 @@ Use [nix](https://nixos.org/download/) to setup the environment and enter it via
     ```
 
 ## [Examples](./examples/)
+* [windows-self-c](./examples/windows-self-c/) - C host that links libdynload and reads its own dll. `./do build -Dlink=<static|dynamic>`
 
 ## License
 [LGPL v2.1](./LICENSE)

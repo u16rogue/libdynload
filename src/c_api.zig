@@ -76,6 +76,8 @@ pub fn ldl_logSetFn(
 }
 
 comptime {
+    // a shared library has to export them, a static one keeps them out of whatever it gets linked into
+    const visibility: std.builtin.SymbolVisibility = if (options.build_as == .dynamic) .default else .hidden;
     for (@typeInfo(@This()).@"struct".decl_names) |decl_name| {
         const decl_field = @field(@This(), decl_name);
         switch (@typeInfo(@TypeOf(decl_field))) {
@@ -85,7 +87,7 @@ comptime {
                     if (!std.mem.startsWith(u8, decl_name, "ldl_")) {
                         @compileError("c api function does not follow the prefixed convention");
                     }
-                    @export(&decl_field, .{ .name = decl_name, .linkage = .strong, .visibility = .hidden });
+                    @export(&decl_field, .{ .name = decl_name, .linkage = .strong, .visibility = visibility });
                 }
             },
             else   => {},

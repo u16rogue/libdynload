@@ -1,8 +1,11 @@
 const std = @import("std");
 
+const Link = enum { static, dynamic };
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{ .default_target = .{ .cpu_arch = .x86_64, .os_tag = .windows, .abi = .gnu } });
     const optimize = b.standardOptimizeOption(.{});
+    const link = b.option(Link, "link", "how host links libdynload. default: static [static, dynamic]") orelse .static;
 
     const dynlib = b.addLibrary(.{
         .name = "dynlib",
@@ -19,6 +22,13 @@ pub fn build(b: *std.Build) void {
     });
     b.installArtifact(dynlib);
 
+    const libdynload = b.dependency("libdynload", .{
+        .target   = target,
+        .optimize = optimize,
+        .build_as = link,
+        .log_to   = .provided,
+    }).artifact("dynload");
+
     const host = b.addExecutable(.{
         .name = "host",
         .root_module = root_module: {
@@ -29,17 +39,18 @@ pub fn build(b: *std.Build) void {
             });
             m.addCSourceFile(.{ .file = b.path("host.c") });
             m.addIncludePath(b.path("../../sdk/include"));
-            m.linkLibrary(
-                b.dependency("libdynload", .{
-                    .target   = target,
-                    .optimize = optimize,
-                    .build_as = .static,
-                    .log_to   = .provided,
-                }).artifact("libdynload")
-            );
+            if (link == .dynamic) {
+                m.addCMacro("LDL_DYNAMIC", "1");
+            }
+            m.linkLibrary(libdynload);
             m.linkSystemLibrary("shlwapi", .{});
             break :root_module m;
         },
     });
     b.installArtifact(host);
+
+    // dynload.dll lands in bin next to host.exe, where the loader looks first
+    if (link == .dynamic) {
+        b.installArtifact(libdynload);
+    }
 }

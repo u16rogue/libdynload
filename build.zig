@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const BuildAs = enum { none, static };
+const BuildAs = enum { none, static, dynamic };
 const LogTo = enum {
     /// Disable all logging
     nothing,
@@ -18,7 +18,7 @@ pub fn build(b: *std.Build) void {
         .build_as = b.option(
             BuildAs,
             "build_as",
-            "library built as. this will also enable the library's extern C api. default: none [none (zig module only), static]"
+            "library built as. anything but none also enables the library's extern C api. [none (zig module only), static, dynamic]"
         ) orelse std.debug.panic("the build option 'build_as' was not set", .{}),
 
         .log_to = b.option(
@@ -28,8 +28,8 @@ pub fn build(b: *std.Build) void {
         ) orelse std.debug.panic("the build option 'log_to' was not set", .{}),
     };
 
-    if (bopts.log_to == .provided and bopts.build_as != .static) {
-        std.debug.panic("the build option 'log_to=provided' requires 'build_as=static', the logger is provided through the C api", .{});
+    if (bopts.log_to == .provided and bopts.build_as == .none) {
+        std.debug.panic("the build option 'log_to=provided' requires 'build_as' to be 'static' or 'dynamic', the logger is provided through the C api", .{});
     }
 
     const sopts = sopts: { // s(ource) options
@@ -49,19 +49,28 @@ pub fn build(b: *std.Build) void {
         },
     });
 
-    switch (bopts.build_as) {
-        .static => {
-            const lib = b.addLibrary(.{
-                .name = "libdynload",
-                .root_module = module,
-                .linkage = .static,
-            });
-            lib.installHeadersDirectory(b.path("sdk/include"), "", .{});
-            b.installArtifact(lib);
-        },
-        .none => {},
+    const check_step = b.step("check", "Compile without installing");
+
+    const linkage: ?std.builtin.LinkMode = switch (bopts.build_as) {
+        .none    => null,
+        .static  => .static,
+        .dynamic => .dynamic,
+    };
+    if (linkage) |l| {
+        // `dynload` so the files come out as libdynload.{a,so} and dynload.{lib,dll}
+        const lib = b.addLibrary(.{
+            .name = "dynload",
+            .root_module = module,
+            .linkage = l,
+        });
+        lib.installHeadersDirectory(b.path("sdk/include"), "", .{});
+        b.installArtifact(lib);
+        check_step.dependOn(&lib.step);
     }
 
+    const tests = b.addTest(.{ .root_module = module });
+    check_step.dependOn(&tests.step);
+
     const test_step = b.step("test", "Run tests");
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = module })).step);
+    test_step.dependOn(&b.addRunArtifact(tests).step);
 }
