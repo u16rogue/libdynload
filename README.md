@@ -82,7 +82,7 @@ A library dynamic loader
     buildInputs = [ inputs.libdynload.packages.${system}.libdynload ];
     ```
     * The package builds for its package set's `hostPlatform`, so `pkgsCross.<platform>.callPackage` on the flake's `package.nix` cross compiles it
-    * `libdynload-x86_64-windows` is the windows build (`pkgsCross.mingw-ucrt-x86_64`) ex. `inputs.libdynload.packages.${system}.libdynload-x86_64-windows.dynamic`
+    * `.windows` is the windows build (`pkgsCross.mingw-ucrt-x86_64`) and combines with the others ex. `inputs.libdynload.packages.${system}.libdynload.windows.dynamic`
 
 ## Developing libdynload with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.

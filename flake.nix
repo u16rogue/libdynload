@@ -15,7 +15,6 @@
         # a native windows nix would get its own entry in `systems` and `libdynload` would be a windows build there
         packages = perSystem ({ pkgs, ... }: rec {
             libdynload = pkgs.callPackage ./package.nix {};
-            libdynload-x86_64-windows = pkgs.pkgsCross.mingw-ucrt-x86_64.callPackage ./package.nix {};
             default = libdynload;
         });
         devShells = perSystem ({ pkgs, ... }: {
