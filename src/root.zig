@@ -2,7 +2,10 @@ const options = @import("options");
 const std = @import("std");
 
 pub const DynLoaderWin = @import("LibDynLoadWin.zig");
-pub const c_api = if (options.build_as != .none) @import("c_api.zig") else null;
+pub const c_api = switch (options.build_as) {
+    .static, .dynamic => @import("c_api.zig"),
+    .none => null,
+};
 
 fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral(), comptime format: []const u8, args: anytype) void {
     switch (options.log_to) {

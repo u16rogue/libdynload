@@ -1,7 +1,7 @@
 # libdynload
 A library dynamic loader
 
-## Platform Targets
+## Loader Platform Targets
 * PE32+ (windows)
 
 ## Using
@@ -14,7 +14,7 @@ A library dynamic loader
         * `static` - Build a static library (`libdynload.a`, `dynload.lib` on windows).
         * `dynamic` - Build a shared library (`libdynload.so`, `dynload.dll` + its import library `dynload.lib` on windows).
     * Zig: `build_as` ex. `-Dbuild_as=static`, `.{ .build_as = .static }`
-    * Nix: `buildAs` ex. `(libdynload.overrideAttrs { buildAs = "dynamic"; })`, or the `.static` and `.dynamic` variants
+    * Nix: `buildAs` ex. `(libdynload.overrideAttrs { buildAs = "static"; })`, or the `.static` and `.dynamic` variants
 * Log to - Library log message sink
     * Values
         * `nothing` - disables all logging

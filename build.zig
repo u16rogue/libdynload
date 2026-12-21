@@ -1,6 +1,11 @@
 const std = @import("std");
 
-const BuildAs = enum { none, static, dynamic };
+const BuildAs = enum {
+    none,
+    static,
+    dynamic,
+};
+
 const LogTo = enum {
     /// Disable all logging
     nothing,
@@ -11,8 +16,10 @@ const LogTo = enum {
 };
 
 pub fn build(b: *std.Build) void {
-    const target = b.standardTargetOptions(.{});
-    const optimize = b.standardOptimizeOption(.{});
+    const target     = b.standardTargetOptions(.{});
+    const optimize   = b.standardOptimizeOption(.{});
+    const check_step = b.step("check", "Compile without installing");
+    const test_step  = b.step("test", "Run tests");
 
     const bopts = .{ // b(uild) options
         .build_as = b.option(
@@ -30,6 +37,7 @@ pub fn build(b: *std.Build) void {
 
     if (bopts.log_to == .provided and bopts.build_as == .none) {
         std.debug.panic("the build option 'log_to=provided' requires 'build_as' to be 'static' or 'dynamic', the logger is provided through the C api", .{});
+        unreachable;
     }
 
     const sopts = sopts: { // s(ource) options
@@ -49,28 +57,25 @@ pub fn build(b: *std.Build) void {
         },
     });
 
-    const check_step = b.step("check", "Compile without installing");
-
-    const linkage: ?std.builtin.LinkMode = switch (bopts.build_as) {
-        .none    => null,
-        .static  => .static,
-        .dynamic => .dynamic,
-    };
-    if (linkage) |l| {
-        // `dynload` so the files come out as libdynload.{a,so} and dynload.{lib,dll}
+    const lib = lib: {
+        const linkage: std.builtin.LinkMode = switch (bopts.build_as) {
+            .none    => break :lib null,
+            .static  => .static,
+            .dynamic => .dynamic,
+        };
         const lib = b.addLibrary(.{
             .name = "dynload",
             .root_module = module,
-            .linkage = l,
+            .linkage = linkage,
         });
         lib.installHeadersDirectory(b.path("sdk/include"), "", .{});
         b.installArtifact(lib);
         check_step.dependOn(&lib.step);
-    }
+        break :lib lib;
+    };
 
     const tests = b.addTest(.{ .root_module = module });
     check_step.dependOn(&tests.step);
-
-    const test_step = b.step("test", "Run tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+    _ = .{ lib };
 }
