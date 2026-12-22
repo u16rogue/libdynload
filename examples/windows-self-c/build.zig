@@ -27,7 +27,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .build_as = link,
         .log_to   = .provided,
-    }).artifact("dynload");
+    }).artifact("libdynload");
 
     const host = b.addExecutable(.{
         .name = "host",
@@ -49,7 +49,7 @@ pub fn build(b: *std.Build) void {
     });
     b.installArtifact(host);
 
-    // dynload.dll lands in bin next to host.exe, where the loader looks first
+    // libdynload.dll lands in bin next to host.exe, where the loader looks first
     if (link == .dynamic) {
         b.installArtifact(libdynload);
     }

@@ -84,7 +84,7 @@ pub fn build(b: *std.Build) void {
             .dynamic => .dynamic,
         };
         const lib = b.addLibrary(.{
-            .name = "dynload",
+            .name = if (target.result.os.tag == .windows) "libdynload" else "dynload",
             .root_module = module,
             .linkage = linkage,
         });

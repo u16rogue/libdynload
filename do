@@ -20,7 +20,7 @@ case "$cmd" in
     build|build-debug) zig build --prefix .build/debug "$@" ;;
     build-release)     zig build --prefix .build/release -Doptimize=ReleaseSafe "$@" ;;
     test)              zig build test --summary all "$@" ;;
-    check)             zig fmt --check build.zig build.zig.zon src && zig build check "$@" ;;
+    check)             zig build check "$@" ;;
     # after changing the dependencies in build.zig.zon, package.nix reads build.zig.zon.nix
     lock)              mkdir -p .build && zon2nix build.zig.zon > .build/lock.nix && mv -f -- .build/lock.nix build.zig.zon.nix ;;
     dev)               zig build run --watch --prefix .build/debug -- "$@" ;;

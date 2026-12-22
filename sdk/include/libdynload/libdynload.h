@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "meta.h"
 
-// define LDL_DYNAMIC when linking against the shared library (dynload.dll), on windows the calls then
+// define LDL_DYNAMIC when linking against the shared library (libdynload.dll), on windows the calls then
 // go through the import table directly instead of the import library's thunks
 #if defined(_WIN32) && defined(LDL_DYNAMIC)
     #define LDL_API __declspec(dllimport)
