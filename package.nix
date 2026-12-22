@@ -7,7 +7,11 @@
     logTo   = "builtin";
 in stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "libdynload";
-    version = "0.1.0";
+    version = let # build.zig.zon is the source of truth, fails evaluation if its `.version` line is ever reshaped
+        version = builtins.match ''(.*[[:space:]])?\.version[[:space:]]*=[[:space:]]*"([^"]+)".*'' (builtins.readFile ./build.zig.zon);
+    in if version == null
+        then throw "couldn't find `.version = \"...\"` in build.zig.zon"
+        else builtins.elemAt version 1;
 
     src = lib.fileset.toSource {
         root = ./.;
