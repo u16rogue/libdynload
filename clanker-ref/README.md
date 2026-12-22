@@ -17,6 +17,8 @@ Zig library for loading Windows DLLs (PE32+). It can also be built as a static o
 * `origin` is a forgejo on the local network that the sandbox can't resolve, github (`u16rogue/libdynload`) is reachable. Anything that talks to forgejo has to be a host script.
 * The sandbox is `sbx-shell`, its script is readable in the nix store (`/etc/profiles/per-user/user/bin/sbx-shell`). A context keys its refs, covers and mounts by `md5(path + "\n")`, so moving the project directory needs them re-keyed. `.nyx-sbx/share/migrate-sbx.sh` (untracked) did that for the rename.
 * There's no python in the sandbox.
+* The version lives in `build.zig.zon`. `package.nix` regex-matches it out of the file and `build.zig` imports it. `sdk/include/libdynload/meta.h` repeats it by hand (`LDL_META_LIB_VERSION_*`) so the headers work straight from source. `build.zig` holds the expected head of the header as a format string and fails the options step (`b.addFail`) if the file doesn't start with it, so the layout of that head is fixed and a comment change there has to be made in both. Parsing the defines at comptime was dropped, it needed `@setEvalBranchQuota`. `LDL_META_SDK_VERSION_*` is the headers' own version and isn't checked.
+* A new file is only in the flake source once jj has added it to the git index, which happens on any `jj` command (`jj status` is enough). If you `nix build` right after creating a file, the source is missing it, and zig fails with e.g. `adding build_root <file> to cache failed: FileSystemFailure`.
 
 ## File Index
 - [nix-package.md](nix-package.md): package variants (`.static`, `.dynamic`), how the zig target follows `hostPlatform`, cross compiling to windows

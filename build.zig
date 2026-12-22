@@ -41,8 +41,28 @@ pub fn build(b: *std.Build) void {
     }
 
     const sopts = sopts: { // s(ource) options
+        const package_version = std.SemanticVersion.parse(@import("build.zig.zon").version) catch std.debug.panic("cant parse build zon version", .{});
+        // meta.h repeats the version by hand so the headers work straight from source. It has a fixed layout so this is a plain compare instead of parsing C.
+        const meta_head = b.fmt(
+            \\#ifndef __INCGUARD_LIBDYNLOAD_META
+            \\#define __INCGUARD_LIBDYNLOAD_META
+            \\
+            \\// ==== CHECKED BY build.zig: DO NOT EDIT ANYTHING FROM THE TOP OF THIS FILE TO THE END MARKER BELOW ====
+            \\// Only the 3 numbers change, and only together with build.zig.zon's `.version`.
+            \\// Version of the library this sdk ships with, compare against `ldl_metaInfoVer` for the version of the library actually linked.
+            \\#define LDL_META_LIB_VERSION_MAJOR {d}
+            \\#define LDL_META_LIB_VERSION_MINOR {d}
+            \\#define LDL_META_LIB_VERSION_PATCH {d}
+            \\// ==== END OF CHECKED BLOCK: EDITING CAN BE DONE BELOW ====
+            \\
+        , .{ package_version.major, package_version.minor, package_version.patch });
+
         const sopts = b.addOptions();
-        sopts.addOption(std.SemanticVersion, "package_version", std.SemanticVersion.parse(@import("build.zig.zon").version) catch std.debug.panic("cant parse build zon version", .{}));
+        // a failing step instead of a panic so `--help` still works, everything that builds the module depends on the options
+        if (!std.mem.startsWith(u8, @embedFile("sdk/include/libdynload/meta.h"), meta_head)) {
+            sopts.step.dependOn(&b.addFail(b.fmt("sdk/include/libdynload/meta.h doesn't match build.zig.zon's version {f}, it has to start with:\n{s}", .{ package_version, meta_head })).step);
+        }
+        sopts.addOption(std.SemanticVersion, "package_version", package_version);
         sopts.addOption(BuildAs, "build_as", bopts.build_as);
         sopts.addOption(LogTo, "log_to", bopts.log_to);
         break :sopts sopts;

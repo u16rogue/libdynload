@@ -2,6 +2,7 @@
 #define __INCGUARD_LIBDYNLOAD
 
 #include <stdint.h>
+#include "meta.h"
 
 // define LDL_DYNAMIC when linking against the shared library (dynload.dll), on windows the calls then
 // go through the import table directly instead of the import library's thunks
