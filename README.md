@@ -50,7 +50,7 @@ A library dynamic loader
 
 3. Use it
     ```zig
-    const ldl_win = @import("libdynload");
+    const ldl = @import("libdynload");
     ```
 
 ### Using libdynload as a static or shared library

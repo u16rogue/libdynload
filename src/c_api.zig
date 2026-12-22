@@ -59,7 +59,7 @@ pub fn ldl_metaInfoVer(
     return .ok;
 }
 
-pub fn ldl_logSetFn(
+pub fn ldl_logCallbackSet(
     pfn_logger: ldl_LoggerFnPtr,
 ) callconv(.c) ldl_Status {
     if (options.log_to != .provided) {

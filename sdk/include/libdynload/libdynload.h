@@ -40,7 +40,7 @@ typedef uint8_t ldl_LogLevel;
 typedef void(*ldl_LoggerFnPtr)(ldl_LogLevel level, const char * messagez, const uint32_t length);
 
 /// Set the logger if ldl was built with `log_to` set to `provided`.
-LDL_API ldl_Status ldl_logSetFn(
+LDL_API ldl_Status ldl_logCallbackSet(
     ldl_LoggerFnPtr pfn_logger
 );
 
