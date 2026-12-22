@@ -1,8 +1,11 @@
 const std = @import("std");
 
 const BuildAs = enum {
+    /// Build nothing and only serve a zig module
     none,
+    /// Build a static library
     static,
+    /// Build a dynamic libray (dll, so)
     dynamic,
 };
 
@@ -26,13 +29,13 @@ pub fn build(b: *std.Build) void {
             BuildAs,
             "build_as",
             "library built as. anything but none also enables the library's extern C api. [none (zig module only), static, dynamic]"
-        ) orelse std.debug.panic("the build option 'build_as' was not set", .{}),
+        ) orelse BuildAs.none,
 
         .log_to = b.option(
             LogTo,
             "log_to",
             "Library log sink"
-        ) orelse std.debug.panic("the build option 'log_to' was not set", .{}),
+        ) orelse LogTo.builtin,
     };
 
     if (bopts.log_to == .provided and bopts.build_as == .none) {
@@ -42,26 +45,12 @@ pub fn build(b: *std.Build) void {
 
     const sopts = sopts: { // s(ource) options
         const package_version = std.SemanticVersion.parse(@import("build.zig.zon").version) catch std.debug.panic("cant parse build zon version", .{});
-        // meta.h repeats the version by hand so the headers work straight from source. It has a fixed layout so this is a plain compare instead of parsing C.
-        const meta_head = b.fmt(
-            \\#ifndef __INCGUARD_LIBDYNLOAD_META
-            \\#define __INCGUARD_LIBDYNLOAD_META
-            \\
-            \\// ==== CHECKED BY build.zig: DO NOT EDIT ANYTHING FROM THE TOP OF THIS FILE TO THE END MARKER BELOW ====
-            \\// Only the 3 numbers change, and only together with build.zig.zon's `.version`.
-            \\// Version of the library this sdk ships with, compare against `ldl_metaInfoVer` for the version of the library actually linked.
-            \\#define LDL_META_LIB_VERSION_MAJOR {d}
-            \\#define LDL_META_LIB_VERSION_MINOR {d}
-            \\#define LDL_META_LIB_VERSION_PATCH {d}
-            \\// ==== END OF CHECKED BLOCK: EDITING CAN BE DONE BELOW ====
-            \\
-        , .{ package_version.major, package_version.minor, package_version.patch });
-
+        const meta_head = b.fmt(SDK_META_HEADER, .{ package_version.major, package_version.minor, package_version.patch });
         const sopts = b.addOptions();
-        // a failing step instead of a panic so `--help` still works, everything that builds the module depends on the options
-        if (!std.mem.startsWith(u8, @embedFile("sdk/include/libdynload/meta.h"), meta_head)) {
-            sopts.step.dependOn(&b.addFail(b.fmt("sdk/include/libdynload/meta.h doesn't match build.zig.zon's version {f}, it has to start with:\n{s}", .{ package_version, meta_head })).step);
-        }
+        const meta = @embedFile("sdk/include/libdynload/meta.h");
+        std.testing.expectEqualStrings(meta_head, meta[0..@min(meta.len, meta_head.len)]) catch {
+            sopts.step.dependOn(&b.addFail(b.fmt("sdk/include/libdynload/meta.h doesn't match build.zig.zon's version {f}, see the diff above", .{ package_version })).step);
+        };
         sopts.addOption(std.SemanticVersion, "package_version", package_version);
         sopts.addOption(BuildAs, "build_as", bopts.build_as);
         sopts.addOption(LogTo, "log_to", bopts.log_to);
@@ -99,3 +88,17 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(tests).step);
     _ = .{ lib };
 }
+
+const SDK_META_HEADER =
+    \\#ifndef __INCGUARD_LIBDYNLOAD_META
+    \\#define __INCGUARD_LIBDYNLOAD_META
+    \\
+    \\// ==== CHECKED_BY_ZIG_BUILD START: DO NOT EDIT ANYTHING FROM THE TOP OF THIS FILE TO THE END MARKER BELOW ====
+    \\// Only the 3 numbers change, and only together with build.zig.zon's `.version`.
+    \\// Version of the library this sdk ships with, compare against `ldl_metaInfoVer` for the version of the library actually linked.
+    \\#define LDL_META_LIB_VERSION_MAJOR {d}
+    \\#define LDL_META_LIB_VERSION_MINOR {d}
+    \\#define LDL_META_LIB_VERSION_PATCH {d}
+    \\// ==== CHECKED_BY_ZIG_BUILD END: EDITING CAN BE DONE BELOW ====
+    \\
+;

@@ -10,7 +10,7 @@ A library dynamic loader
 
 * Build As - Determines how the library is utilized and consumed.
     * Values
-        * `none` - Build nothing. Only available as a zig module.
+        * `none` - Build nothing. Only available as a zig module. (default: build.zig)
         * `static` - Build a static library
         * `dynamic` - Build a shared library (default: nix)
     * Zig: `build_as` ex. `-Dbuild_as=static`, `.{ .build_as = .static }`
@@ -18,7 +18,7 @@ A library dynamic loader
 * Log to - Library log message sink
     * Values
         * `nothing` - disables all logging
-        * `builtin` - uses the builtin logger (default: nix)
+        * `builtin` - uses the builtin logger (default: nix, build.zig)
         * `provided` - logger sink is provided to the library
     * Zig: `log_to` ex. `-Dlog_to=provided`, `.{ .log_to = .provided }`
     * Nix: `logTo` ex. `(libdynload.overrideAttrs { logTo = "provided"; })`
@@ -77,7 +77,7 @@ A library dynamic loader
     inputs.libdynload.url = "git+https://github.com/u16rogue/libdynload";
     ```
 
-2. Add it to your package. It's the static library by default, `.static` and `.dynamic` pick one explicitly
+2. Add it to your package. It's the dynamic library by default, `.static` and `.dynamic` pick one explicitly
     ```nix
     buildInputs = [ inputs.libdynload.packages.${system}.libdynload ];
     ```
