@@ -11,14 +11,14 @@ A library dynamic loader
 * Build As - Determines how the library is utilized and consumed.
     * Values
         * `none` - Build nothing. Only available as a zig module.
-        * `static` - Build a static library (`libdynload.a`, `dynload.lib` on windows).
-        * `dynamic` - Build a shared library (`libdynload.so`, `dynload.dll` + its import library `dynload.lib` on windows).
+        * `static` - Build a static library
+        * `dynamic` - Build a shared library (default: nix)
     * Zig: `build_as` ex. `-Dbuild_as=static`, `.{ .build_as = .static }`
     * Nix: `buildAs` ex. `(libdynload.overrideAttrs { buildAs = "static"; })`, or the `.static` and `.dynamic` variants
 * Log to - Library log message sink
     * Values
         * `nothing` - disables all logging
-        * `builtin` - uses the builtin logger
+        * `builtin` - uses the builtin logger (default: nix)
         * `provided` - logger sink is provided to the library
     * Zig: `log_to` ex. `-Dlog_to=provided`, `.{ .log_to = .provided }`
     * Nix: `logTo` ex. `(libdynload.overrideAttrs { logTo = "provided"; })`
