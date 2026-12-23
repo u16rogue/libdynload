@@ -1,6 +1,12 @@
+#include <errhandlingapi.h>
+#include <fileapi.h>
 #include <handleapi.h>
 #include <processthreadsapi.h>
 #include <windows.h>
+#include <winerror.h>
+#include <winnt.h>
+
+#include "info.h"
 
 HINSTANCE my_handle   = NULL;
 LPVOID    my_reserved = NULL;
@@ -11,6 +17,27 @@ testOf_retrieveEntryValues(DWORD retval, HINSTANCE* out_handle, LPVOID* out_rese
     *out_handle = my_handle; 
     *out_reserved = my_reserved;
     return retval;
+}
+
+__declspec(dllexport)
+DWORD WINAPI
+testOf_writeTo(LPCSTR file_path, LPCVOID contents, DWORD size) {
+    DWORD ret_bits = 0;
+    HANDLE houtfile = CreateFileA(file_path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (houtfile == INVALID_HANDLE_VALUE || GetLastError() != ERROR_SUCCESS) {
+        ret_bits |= ReturnTags_testOf_writeTo_FailCreateFile;
+    }
+
+    DWORD nwritten = 0;
+    if (ret_bits == 0 && (WriteFile(houtfile, contents, size, &nwritten, NULL) != TRUE || nwritten != size)) {
+        ret_bits |= ReturnTags_testOf_writeTo_FailWriteFile;
+    }
+
+    if (!(ret_bits & ReturnTags_testOf_writeTo_FailCreateFile) && CloseHandle(houtfile) != TRUE) {
+        ret_bits |= ReturnTags_testOf_writeTo_FailCloseHandle;
+    }
+
+    return ret_bits;
 }
 
 DWORD WINAPI onInit(LPVOID args) {

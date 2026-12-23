@@ -1,10 +1,10 @@
 **
 .*
 !/.gitignore
-
 !/windows-self-c/
-!/windows-self-c/**/
-!/windows-self-c/**/*.c
 !/windows-self-c/build.zig
 !/windows-self-c/build.zig.zon
 !/windows-self-c/do
+!/windows-self-c/dynlib.c
+!/windows-self-c/host.c
+!/windows-self-c/info.h
