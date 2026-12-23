@@ -1,7 +1,8 @@
 const options = @import("options");
 const std = @import("std");
 
-pub const DynLoaderWin = @import("LibDynLoadWin.zig");
+pub const Pe64 = @import("Pe64.zig");
+
 pub const c_api = switch (options.build_as) {
     .static, .dynamic => @import("c_api.zig"),
     .none => null,
@@ -9,8 +10,8 @@ pub const c_api = switch (options.build_as) {
 
 fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral(), comptime format: []const u8, args: anytype) void {
     switch (options.log_to) {
-        .nothing => return,
-        .builtin => std.log.defaultLog(message_level, scope, format, args),
+        .nothing  => return,
+        .builtin  => std.log.defaultLog(message_level, scope, format, args),
         .provided => c_api.logFn(message_level, scope, format, args),
     }
 }
