@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdlib.h>
 #include <windows.h>
 #include <shlwapi.h>
 
@@ -7,13 +8,20 @@
 
 #include <libdynload/libdynload.h>
 
-#define printDbg(fmt, ...) fprintf(stderr, "dbg: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
-#define printLog(fmt, ...) fprintf(stderr, "log: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
-#define printWrn(fmt, ...) fprintf(stderr, "wrn: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
-#define printErr(fmt, ...) fprintf(stderr, "err: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printDbg(fmt, ...) fprintf(stderr, "dbg.hst: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printLog(fmt, ...) fprintf(stderr, "log.hst: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printWrn(fmt, ...) fprintf(stderr, "wrn.hst: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
+#define printErr(fmt, ...) fprintf(stderr, "err.hst: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 
 void ldlLogCallback(ldl_LogLevel level, const char * messagez, const uint32_t length) {
-    fprintf(stderr, "ldl: %s\n", messagez);
+    const char* pfx = "unk";
+    switch (level) {
+        case ldl_LogLevel_dbg: pfx = "dbg"; break;
+        case ldl_LogLevel_log: pfx = "log"; break;
+        case ldl_LogLevel_wrn: pfx = "wrn"; break;
+        case ldl_LogLevel_err: pfx = "err"; break;
+    }
+    fprintf(stderr, "%s.ldl: %s\n", pfx, messagez);
 }
 
 int main(void) {
@@ -103,8 +111,36 @@ int main(void) {
     }
     printDbg("dynlib_buffer[0..1]='%x'", *(const uint16_t* const)dynlib_buffer);
 
+    char instance_buffer[1024];
+    uint32_t instance_size = UINT32_MAX;
+    if (ldl_loaderPe64FromRawInit(NULL, &instance_size, NULL, 0) != ldl_Status_ok) {
+        printErr("ldl_loaderPe64FromRawInit: querying instance size failed");
+        goto err_lastdefer_dynlib_buffer;
+    }
+    printDbg("instance_size='%d'", instance_size);
+
+    if (instance_size == UINT32_MAX) {
+        printErr("instance_size was not set by ldl query");
+        goto err_lastdefer_dynlib_buffer;
+    }
+
+    void * pinstance = NULL;
+    if (instance_size <= sizeof(instance_buffer)) {
+        pinstance = &instance_buffer;
+    } else {
+        pinstance = malloc(instance_size);
+    }
+
+    if (ldl_loaderPe64FromRawInit(pinstance, &instance_size, dynlib_buffer, dynlib_filesz) != ldl_Status_ok) {
+        printErr("ldl_loaderPe64FromRawInit: failed to create instance");
+        goto err_lastdefer_pinstance;
+    }
+
     assert(ret_code == 1); // ret_code must be pre set to an error status before reaching this point for our err_lastdefer labels
     ret_code = 0; // set to success with no error
+    err_lastdefer_pinstance: if (pinstance && pinstance != &instance_buffer) {
+        free(pinstance);
+    }
     err_lastdefer_dynlib_buffer: free(dynlib_buffer);
     err_lastdefer_dynlib_hfile: CloseHandle(dynlib_hfile);
 

@@ -20,6 +20,7 @@ typedef enum {
     ldl_Status_ok       = 0,
     ldl_Status_err      = 1,
     ldl_Status_disabled = 2,
+    ldl_Status_invalid  = 3,
 } ldl_Status_;
 
 typedef uint8_t ldl_Status;
@@ -42,6 +43,22 @@ typedef void(*ldl_LoggerFnPtr)(ldl_LogLevel level, const char * messagez, const 
 /// Set the logger if ldl was built with `log_to` set to `provided`.
 LDL_API ldl_Status ldl_logCallbackSet(
     ldl_LoggerFnPtr pfn_logger
+);
+
+/// Initialize a loader for PE64 from its raw bytes where the instance is stored on the memory
+/// provided by `out_instance_buffer` and should therefore have enough or more space to store said
+/// instance, the size of said buffer should be provided via `inout_instance_buffer_size`. To
+/// determine the number of bytes necessary, set `out_instance_buffer` to `NULL` and the value will
+/// be provided via `inout_instance_buffer_size` in which it will immediately return with `ok` with
+/// this use case both the `in_raw_pe64*` args can be set to 0 and `NULL`. `in_raw_pe64` should be
+/// the raw bytes of the PE64, its lifetime should outlive `out_instance_buffer`. When initialized
+/// the value/pointer provided to `out_instance_buffer` is the instance of the PE64 loader itself
+/// and can be treated as the handle.
+LDL_API ldl_Status ldl_loaderPe64FromRawInit(
+    void*       out_instance_buffer,
+    uint32_t*   inout_instance_buffer_size,
+    const void* in_raw_pe64,
+    uint32_t    in_raw_pe64_size
 );
 
 #ifdef __cplusplus

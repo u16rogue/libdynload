@@ -5,17 +5,96 @@
 
 const std = @import("std");
 const options = @import("options");
-
-var provided_logger: ldl_LoggerFnPtr = null;
-
-pub const ldl_LoggerFnPtr = ?*const fn (level: ldl_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
+const Pe64 = @import("Pe64.zig");
 
 pub const ldl_Status = enum (u8) {
     ok       = 0,
     err      = 1,
     disabled = 2,
+    invalid  = 3,
 };
 
+pub fn ldl_metaInfoVer(
+    out_vmajor: ?*u32,
+    out_vminor: ?*u32,
+    out_vpatch: ?*u32,
+) callconv(.c) ldl_Status {
+    if (out_vmajor) |p| p.* = options.package_version.major;
+    if (out_vminor) |p| p.* = options.package_version.minor;
+    if (out_vpatch) |p| p.* = options.package_version.patch;
+    return .ok;
+}
+
+pub fn ldl_logCallbackSet(
+    pfn_logger: ldl_LoggerFnPtr,
+) callconv(.c) ldl_Status {
+    if (options.log_to != .provided) {
+        return .disabled;
+    }
+
+    if (provided_logger != null or pfn_logger == null) {
+        return .err;
+    }
+
+    provided_logger = pfn_logger;
+    std.log.debug("log provider is set to provided function => {*}", .{ pfn_logger.? });
+    return .ok;
+}
+
+const LoaderPe64FromRawInit = extern struct {
+    signature: [4]u8,
+    instance:  [@sizeOf(Pe64.LoaderFromBuffer)]u8,
+
+    pub const SIGNATURE = [4]u8 { 0xAB, 0xCD, 0xEF, 0x00 };
+};
+
+pub fn ldl_loaderPe64FromRawInit(
+    out_instance_buffer: ?[*]u8,
+    inout_instance_buffer_size: ?*u32,
+    in_raw_pe64: ?[*]const u8,
+    in_raw_pe64_size: u32,
+) callconv(.c) ldl_Status {
+    if (out_instance_buffer == null and inout_instance_buffer_size != null) {
+        inout_instance_buffer_size.?.* = @sizeOf(LoaderPe64FromRawInit);
+        std.log.debug("set inout_instance_buffer_size@{*} = {}", .{ inout_instance_buffer_size.?, inout_instance_buffer_size.?.* });
+        return .ok;
+    }
+
+    if (out_instance_buffer == null
+    or  inout_instance_buffer_size == null
+    or  inout_instance_buffer_size.?.* == 0 // only reaches this if it was NOT null otherwise short circuit and never deref'd
+    or  inout_instance_buffer_size.?.* < @sizeOf(LoaderPe64FromRawInit)
+    or  in_raw_pe64 == null
+    or  in_raw_pe64_size == 0
+    ){
+        std.log.err("invalid args: out_instance_buffer='{*}', inout_instance_buffer_size='{*}' ({?}), in_raw_pe64='{*}', in_raw_pe64_size='{}'", .{
+            out_instance_buffer,
+            inout_instance_buffer_size,
+            if (inout_instance_buffer_size) |p| p.* else null,
+            in_raw_pe64,
+            in_raw_pe64_size,
+        });
+        return .invalid;
+    }
+
+    const as_instance_buffer = out_instance_buffer.?[0..@sizeOf(LoaderPe64FromRawInit)];
+    const as_raw_pe64        = in_raw_pe64.?[0..in_raw_pe64_size];
+
+    const pinstance = std.mem.bytesAsValue(LoaderPe64FromRawInit, as_instance_buffer);
+    pinstance.signature = LoaderPe64FromRawInit.SIGNATURE;
+    std.mem.bytesAsValue(Pe64.LoaderFromBuffer, &pinstance.instance).*  = Pe64.LoaderFromBuffer.initFromRaw(as_raw_pe64) catch |err| {
+        std.log.err("failed to initialize instance: {s}", .{ @errorName(err) });
+        return .err;
+    };
+
+    std.log.debug("instance of LoaderPe64FromRawInit created @ {*} taking {d} bytes", .{ pinstance, @sizeOf(LoaderPe64FromRawInit) });
+    return .ok;
+}
+
+//--- Logging --------------------------------------------------------------------------------------
+
+var provided_logger: ldl_LoggerFnPtr = null;
+pub const ldl_LoggerFnPtr = ?*const fn (level: ldl_LogLevel, messagez: [*:0]const u8, length: u32) callconv(.c) void;
 pub const ldl_LogLevel = enum (u8) {
     dbg = 0,
     log = 1,
@@ -46,33 +125,6 @@ pub fn logFn(comptime message_level: std.log.Level, comptime scope: @EnumLiteral
     buffer[writer.end] = 0;
 
     logger(level, buffer[0..writer.end :0], @intCast(writer.end));
-}
-
-pub fn ldl_metaInfoVer(
-    out_vmajor: ?*u32,
-    out_vminor: ?*u32,
-    out_vpatch: ?*u32,
-) callconv(.c) ldl_Status {
-    if (out_vmajor) |p| p.* = options.package_version.major;
-    if (out_vminor) |p| p.* = options.package_version.minor;
-    if (out_vpatch) |p| p.* = options.package_version.patch;
-    return .ok;
-}
-
-pub fn ldl_logCallbackSet(
-    pfn_logger: ldl_LoggerFnPtr,
-) callconv(.c) ldl_Status {
-    if (options.log_to != .provided) {
-        return .disabled;
-    }
-
-    if (provided_logger != null or pfn_logger == null) {
-        return .err;
-    }
-
-    provided_logger = pfn_logger;
-    std.log.debug("log provider is set to provided function => {*}", .{ pfn_logger.? });
-    return .ok;
 }
 
 comptime {
