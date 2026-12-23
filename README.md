@@ -89,9 +89,9 @@ A library dynamic loader
 
 ## Developing libdynload with nix
 Use [nix](https://nixos.org/download/) to setup the environment and enter it via the development shell.
-    ```sh
-    nix --extra-experimental-features 'nix-command flakes' develop
-    ```
+```sh
+nix --extra-experimental-features 'nix-command flakes' develop
+```
 
 ## [Examples](./examples/)
 * [windows-self-c](./examples/windows-self-c/) - C host that links libdynload and reads its own dll. `./do build -Dlink=<static|dynamic>`

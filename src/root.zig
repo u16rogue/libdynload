@@ -22,5 +22,5 @@ test {
 }
 
 comptime {
-    _ = c_api;
+    _ = c_api; // forces an eval so if it resolves to the `c_api.zig` import it gets eval'd.
 }

@@ -20,9 +20,9 @@ testOf_retrieveEntryValues(DWORD retval, HINSTANCE* out_handle, LPVOID* out_rese
 }
 
 __declspec(dllexport)
-DWORD WINAPI
+ReturnTags_testOf_writeTo WINAPI
 testOf_writeTo(LPCSTR file_path, LPCVOID contents, DWORD size) {
-    DWORD ret_bits = 0;
+    ReturnTags_testOf_writeTo ret_bits = 0;
     HANDLE houtfile = CreateFileA(file_path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
     if (houtfile == INVALID_HANDLE_VALUE || GetLastError() != ERROR_SUCCESS) {
         ret_bits |= ReturnTags_testOf_writeTo_FailCreateFile;
