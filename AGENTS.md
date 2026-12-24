@@ -9,12 +9,13 @@
     * Wait for the user to run it, do not guess its result
 
 # Remote machines
-* When asked to diagnose a remote machine you can offer to generate a keypair and serve your public key as a one liner that can be run in a shell. The access must expire in a few minutes or as appropriate to the requested operation (e.g. `expiry-time="YYYYMMDDHHMM"` in `authorized_keys`).
+* When asked about a remote machine you can offer to generate a keypair and serve your public key as a one liner that can be run in a shell. The access must expire in a few minutes or as appropriate to the requested operation (e.g. `expiry-time="YYYYMMDDHHMM"` in `authorized_keys`).
 
 # Code Style
 * Functions and methods are camel case (`treeAppend`) and noun verb (`arrayPush(&array, elem)`), it mirrors `array.push` and simplifies regex lookups.
 * Types are pascal case (`FlatArray`).
 * Variables and members are snake case (`array_of_elems`).
+* Static constants are screaming snake cases, still depends on context so use judgement. (`ARRAY_ELEMS_NMAX`)
 * Keep comments rare. Only write one when the code can't say it itself (a non-obvious reason, a constraint, a trap). Never narrate what the code does, why you changed it, or what it used to be.
 * Always minimize scope by localizing it to where it's used. A scope that doesn't use it should not have it in the first place.
     ```c

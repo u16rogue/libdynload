@@ -140,6 +140,7 @@ int main(void) {
     ret_code = 0; // set to success with no error
     err_lastdefer_pinstance_init: if (ldl_loaderPe64FromRawDeinit(pinstance) != ldl_Status_ok) {
         printErr("ldl_loaderPe64FromRawDeinit: failed to deinit instance");
+        ret_code = 2;
     }
     err_lastdefer_pinstance_alloc: if (pinstance && pinstance != &instance_buffer) {
         free(pinstance);
