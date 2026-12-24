@@ -91,6 +91,15 @@ pub fn ldl_loaderPe64FromRawInit(
     return .ok;
 }
 
+pub fn ldl_loaderPe64FromRawDeinit(
+    in_instance_buffer: ?[*]u8,
+) callconv(.c) ldl_Status {
+    if (in_instance_buffer == null or !std.mem.eql(u8, in_instance_buffer.?[0..LoaderPe64FromRawInit.SIGNATURE.len], LoaderPe64FromRawInit.SIGNATURE)) {
+        return .err;
+    }
+    return .ok;
+}
+
 //--- Logging --------------------------------------------------------------------------------------
 
 var provided_logger: ldl_LoggerFnPtr = null;

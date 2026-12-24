@@ -61,6 +61,13 @@ LDL_API ldl_Status ldl_loaderPe64FromRawInit(
     uint32_t    in_raw_pe64_size
 );
 
+/// Deinitializes a PE64 loader instance.
+/// REMARK: currently does nothing significant but will still perform checks (null and signature)
+/// it is recommended to deinitializes but at the moment unecessary.
+LDL_API ldl_Status ldl_loaderPe64FromRawDeinit(
+    void* in_instance_buffer
+);
+
 #ifdef __cplusplus
 } // extern "C" {
 #endif // #ifdef __cplusplus

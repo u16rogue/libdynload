@@ -133,12 +133,15 @@ int main(void) {
 
     if (ldl_loaderPe64FromRawInit(pinstance, &instance_size, dynlib_buffer, dynlib_filesz) != ldl_Status_ok) {
         printErr("ldl_loaderPe64FromRawInit: failed to create instance");
-        goto err_lastdefer_pinstance;
+        goto err_lastdefer_pinstance_alloc;
     }
 
     assert(ret_code == 1); // ret_code must be pre set to an error status before reaching this point for our err_lastdefer labels
     ret_code = 0; // set to success with no error
-    err_lastdefer_pinstance: if (pinstance && pinstance != &instance_buffer) {
+    err_lastdefer_pinstance_init: if (ldl_loaderPe64FromRawDeinit(pinstance) != ldl_Status_ok) {
+        printErr("ldl_loaderPe64FromRawDeinit: failed to deinit instance");
+    }
+    err_lastdefer_pinstance_alloc: if (pinstance && pinstance != &instance_buffer) {
         free(pinstance);
     }
     err_lastdefer_dynlib_buffer: free(dynlib_buffer);
