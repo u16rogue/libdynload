@@ -1,7 +1,7 @@
 {
     inputs = {
         nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-        nixpkgs-pin.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+        nixpkgs-pin.url = "github:nixos/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d";
     };
 
     outputs = inputs@{ nixpkgs, ... }: let
@@ -42,7 +42,6 @@
                 "examples/windows-self-c/.cache"
                 "examples/windows-self-c/.zig-cache"
             ];
-            secretspec = true;
             hook.initEnd = /*bash*/ ''
                 if command -v nvim &> /dev/null; then
                     export EDITOR=nvim
