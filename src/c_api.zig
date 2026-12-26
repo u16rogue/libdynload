@@ -2,6 +2,7 @@
 //! 
 //! * Functions that are tagged `pub` and have the c calling conventions are automatically exported
 //! * Declarations must match the C sdk header
+//! * Documentation is in the c header
 
 const std = @import("std");
 const options = @import("options");
@@ -94,7 +95,7 @@ pub fn ldl_loaderPe64FromRawInit(
 pub fn ldl_loaderPe64FromRawDeinit(
     in_instance_buffer: ?[*]u8,
 ) callconv(.c) ldl_Status {
-    if (in_instance_buffer == null or !std.mem.eql(u8, in_instance_buffer.?[0..LoaderPe64FromRawInit.SIGNATURE.len], LoaderPe64FromRawInit.SIGNATURE)) {
+    if (in_instance_buffer == null or !std.mem.eql(u8, in_instance_buffer.?[0..LoaderPe64FromRawInit.SIGNATURE.len], &LoaderPe64FromRawInit.SIGNATURE)) {
         return .err;
     }
     return .ok;

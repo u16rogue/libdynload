@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include <libdynload/libdynload.h>
+#include <winnt.h>
 
 #define printDbg(fmt, ...) fprintf(stderr, "dbg.hst: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)
 #define printLog(fmt, ...) fprintf(stderr, "log.hst: "fmt"\n" __VA_OPT__(,) __VA_ARGS__)

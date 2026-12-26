@@ -97,7 +97,12 @@ nix --extra-experimental-features 'nix-command flakes' develop
 * [windows-self-c](./examples/windows-self-c/) - C host that links libdynload and reads its own dll. `./do build -Dlink=<static|dynamic>`
 
 ## AI Disclosure and Usage
-* For disclosure and AI usage it is part of the workflow detailed with [AGENTS.md](./AGENTS.md). Any commits with a `[clanker]` prefix is 100% written by AI and it is enforced to stay that way therefore a human should not directly interact with that commit, only an AI (including revisions). Utilities are included with the repo's [Jujutsu VCS config](./.jj.toml) for both AI and humans.
+* For disclosure and AI usage it is part of the workflow detailed with [AGENTS.md](./AGENTS.md). Any commits with a `[clanker]` prefix is 100% written by AI and it is enforced to stay that way therefore a human should not directly interact with that commit, only an AI (including revisions).
+* Utilities are included with the repo's [Jujutsu VCS config](./.jj.toml) for both AI and humans.
+    * `jj clank-*` - For your AI agents
+    * `jj who <file>` - Show AI usage for a file
+    * `jj spot` - Find all AI usage in the codebase
+    * `jj lgtm <commit>` - Mark an AI change as "passing review"
 * For usage itself please follow the detailed [AGENTS.md](./AGENTS.md) as it already tells your AI how to interact with the repo.
 
 ## License

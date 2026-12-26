@@ -6,6 +6,15 @@
 
 const coff = @import("std").coff;
 
+pub const ImageNtHeaders64 = extern struct {
+    signature: [pe_signature.len]u8,     // DWORD Signature;
+    file_header: Header,                 // IMAGE_FILE_HEADER FileHeader;
+    optional_header: OptionalHeaderPe64, // IMAGE_OPTIONAL_HEADER64 OptionalHeader;
+    data_directory: [IMAGE_NUMBEROF_DIRECTORY_ENTRIES]ImageDataDirectory, // IMAGE_OPTIONAL_HEADER64::IMAGE_DATA_DIRECTORY OptionalHeader.DataDirectory;
+
+    comptime { if (@sizeOf(ImageNtHeaders64) != 264) @compileError("ImageNtHeaders64 must be 264 bytes"); }
+};
+
 // Signatures
 
 pub const pe_signature      = coff.pe_signature;
