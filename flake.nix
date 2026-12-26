@@ -31,5 +31,31 @@
                 '';
             };
         });
+
+        sbxShell = {
+            id = "libdynload";
+            mounts = { "." = "rw"; };
+            covers = [
+                ".build"
+                ".zig-cache"
+                "examples/windows-self-c/.build"
+                "examples/windows-self-c/.cache"
+                "examples/windows-self-c/.zig-cache"
+            ];
+            secretspec = true;
+            hook.initEnd = /*bash*/ ''
+                if command -v nvim &> /dev/null; then
+                    export EDITOR=nvim
+                fi
+
+                if (( $# == 0 )) && command -v zellij &> /dev/null; then
+                    zellij_args=()
+                    if [[ -f "$PWD/.nyx-sbx/share/zellij.kdl" ]]; then
+                        zellij_args+=(--layout "$PWD/.nyx-sbx/share/zellij.kdl")
+                    fi
+                    exec zellij "''${zellij_args[@]}" attach --create main
+                fi
+            '';
+        };
     };
 }
