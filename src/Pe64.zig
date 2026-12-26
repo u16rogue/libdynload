@@ -53,9 +53,18 @@ pub const LoaderFromBuffer = struct {
                 return ErrorInitFromRaw.InvalidRawPe64;
             }
 
+            if (pntheader.file_header.machine != .AMD64) {
+                std.log.err("raw_pe is not AMD64. ntheaders.file_header.machine='0x{x}'", .{ @intFromEnum(pntheader.file_header.machine) });
+                return ErrorInitFromRaw.InvalidRawPe64;
+            }
+
             std.log.debug("{*} :: nt headers ok", .{ raw_pe });
+            std.log.debug("{*} :: ntheaders.number_of_sections='0x{x}'", .{ raw_pe, pntheader.file_header.number_of_sections });
+            std.log.debug("{*} :: ntheaders.size_of_optional_header='0x{x}'", .{ raw_pe, pntheader.file_header.size_of_optional_header });
             std.log.debug("{*} :: ntheaders.image_base='0x{x}'", .{ raw_pe, pntheader.optional_header.image_base });
             std.log.debug("{*} :: ntheaders.size_of_image='0x{x}'", .{ raw_pe, pntheader.optional_header.size_of_image });
+            std.log.debug("{*} :: ntheaders.section_alignment='0x{x}'", .{ raw_pe, pntheader.optional_header.section_alignment });
+            std.log.debug("{*} :: ntheaders.checksum='0x{x}'", .{ raw_pe, pntheader.optional_header.checksum });
             break :ntheader_ptr pntheader;
         };
 
