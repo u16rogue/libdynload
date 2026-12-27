@@ -6,6 +6,7 @@
 
 const std = @import("std");
 const options = @import("options");
+const builtin = @import("builtin");
 const Pe64 = @import("Pe64.zig");
 
 pub const ldl_Status = enum (u8) {
@@ -45,8 +46,19 @@ pub fn ldl_logCallbackSet(
 const LoaderPe64FromRawInit = extern struct {
     signature: [4]u8,
     instance:  [@sizeOf(Pe64.LoaderFromBuffer)]u8,
-
     pub const SIGNATURE = [4]u8 { 0xAB, 0xCD, 0xEF, 0x00 };
+    pub fn instancePtr(in_instance: [*]u8) *align(8) Pe64.LoaderFromBuffer {
+        if ((builtin.optimize == .debug or builtin.optimize == .safe)
+        and !std.mem.eql(u8, &SIGNATURE, in_instance[0..4])
+        ){
+            std.log.err("invalid instance signature from c api. actual='{x}' expect='{x}'", .{
+                std.mem.bytesToValue(u32, in_instance[0..4]),
+                std.mem.bytesToValue(u32, &SIGNATURE),
+            });
+            unreachable;
+        }
+        return @alignCast(std.mem.bytesAsValue(Pe64.LoaderFromBuffer, in_instance[4..][0..@sizeOf(Pe64.LoaderFromBuffer)]));
+    }
 };
 
 pub fn ldl_loaderPe64FromRawInit(
@@ -88,16 +100,71 @@ pub fn ldl_loaderPe64FromRawInit(
         return .err;
     };
 
-    std.log.debug("instance of LoaderPe64FromRawInit created @ {*} taking {d} bytes", .{ pinstance, @sizeOf(LoaderPe64FromRawInit) });
+    std.log.debug("instance of LoaderPe64FromRaw created @ {*} taking {d} bytes", .{ pinstance, @sizeOf(LoaderPe64FromRawInit) });
     return .ok;
 }
 
 pub fn ldl_loaderPe64FromRawDeinit(
     in_instance_buffer: ?[*]u8,
 ) callconv(.c) ldl_Status {
-    if (in_instance_buffer == null or !std.mem.eql(u8, in_instance_buffer.?[0..LoaderPe64FromRawInit.SIGNATURE.len], &LoaderPe64FromRawInit.SIGNATURE)) {
+    if (in_instance_buffer == null) {
+        std.log.err("invalid parameters", .{});
         return .err;
     }
+    std.log.debug("LoaderPe64FromRaw='{*}' :: deinitializing", .{ in_instance_buffer });
+    _ = LoaderPe64FromRawInit.instancePtr(in_instance_buffer.?);
+    return .ok;
+}
+
+pub fn ldl_loaderPe64FromRawImageSizeGet(
+    in_instance_buffer: ?[*]u8,
+    out_image_size: ?*u64,
+) callconv(.c) ldl_Status {
+    if (in_instance_buffer == null or out_image_size == null) {
+        std.log.err("invalid parameters", .{});
+        return .err;
+    }
+    std.log.debug("LoaderPe64FromRaw='{*}' :: resolving image size", .{ in_instance_buffer });
+    out_image_size.?.* = LoaderPe64FromRawInit.instancePtr(in_instance_buffer.?).imageSize();
+    return .ok;
+}
+
+pub fn ldl_loaderPe64FromRawLoaderStart(
+    in_instance_buffer: ?[*]u8,
+) callconv(.c) ldl_Status {
+    if (in_instance_buffer == null) {
+        std.log.err("invalid parameters", .{});
+        return .err;
+    }
+    std.log.debug("LoaderPe64FromRaw='{*}' :: initialize loader state machine", .{ in_instance_buffer });
+    LoaderPe64FromRawInit.instancePtr(in_instance_buffer.?).loaderStart() catch |err| {
+        std.log.err("LoaderPe64FromRaw='{*}' :: initialize loader state machine failed. reason='{}'", .{ in_instance_buffer, @errorName(err) });
+        return .err;
+    };
+    return .ok;
+}
+
+pub const ldl_loaderPe64FromRawLoaderEventKind = enum (u8) {
+    ldl_loaderPe64FromRawLoaderEventKind_none             = 0,
+    ldl_loaderPe64FromRawLoaderEventKind_set_base_address = 1,
+    ldl_loaderPe64FromRawLoaderEventKind_write_dos_header = 2,
+    ldl_loaderPe64FromRawLoaderEventKind_write_nt_headers = 3,
+};
+
+pub fn ldl_loaderPe64FromRawLoaderEmit(
+    in_instance_buffer: ?[*]u8,
+    out_event_kind: ?*ldl_loaderPe64FromRawLoaderEventKind,
+) callconv(.c) ldl_Status {
+    if (in_instance_buffer == null or out_event_kind == null) {
+        std.log.err("invalid parameters", .{});
+        return .err;
+    }
+    std.log.debug("LoaderPe64FromRaw='{*}' :: requesting event", .{ in_instance_buffer });
+    const event = LoaderPe64FromRawInit.instancePtr(in_instance_buffer.?).loaderEmit() catch |err| {
+        std.log.err("LoaderPe64FromRaw='{*}' :: emit event failed. reason='{}'", .{ in_instance_buffer, @errorName(err) });
+        return .err;
+    };
+    std.log.debug("LoaderPe64FromRaw='{*}' :: received event of '{s}'", .{ in_instance_buffer, @tagName(event.*) });
     return .ok;
 }
 

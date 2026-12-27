@@ -11,7 +11,7 @@ pub fn asDosHeaderPtr(base: []const u8) *align(1) const winnt.ImageDosHeader {
 /// Cast a slice into a Nt header 64 pointer. Slice must have a `len` of >= to the size of nt header struct.
 pub fn asNtHeaderPtr(buf: []const u8) *align(1) const winnt.ImageNtHeaders64 {
     std.debug.assert(buf.len >= @sizeOf(winnt.ImageNtHeaders64));
-    return std.mem.bytesAsValue(winnt.ImageNtHeaders64, buf[0..winnt.ImageNtHeaders64.SELF_SIZE]);
+    return std.mem.bytesAsValue(winnt.ImageNtHeaders64, buf[0..@sizeOf(winnt.ImageNtHeaders64)]);
 }
 
 /// Resolve the NT header struct pointer from the base of PE. Works for raw and mapped.
@@ -43,8 +43,61 @@ pub const LoaderFromBuffer = struct {
     raw: []const u8,
     /// Index to the NT Headers
     pntheader: *align(1) const winnt.ImageNtHeaders64,
+    /// The current state of the loader
+    loader_state: struct {
+        base_address: u64,
+        event: union(enum) {
+            none: void,
+            set_base_address: struct {
+                image_size: u64,
+                pub fn provide(self: *@This(), base_address: u64) void {
+                    const e = eventToInstance(self);
+                    e.loader_state.base_address = base_address;
+                    e.loader_state.event = .{ .write_dos_header = .{
+                        .data = e.raw[0..winnt.pe_pointer_offset + @sizeOf(i32)],
+                        .write_at_address = e.loader_state.base_address,
+                    } };
+                    std.log.debug("emit event .write_dos_header :: data='{*}' data.len='{d}' write_at_address='0x{x}'", .{ e.loader_state.event.write_dos_header.data, e.loader_state.event.write_dos_header.data.len, e.loader_state.event.write_dos_header.write_at_address });
+                }
+            },
+            write_dos_header: struct {
+                data: []const u8,
+                write_at_address: u64,
+                pub fn doneOrSkip(self: *@This()) void {
+                    const e = eventToInstance(self);
+                    e.loader_state.event = .{ .write_nt_headers = .{
+                        .data = e.raw[asDosHeaderPtr(e.raw).e_lfanew..][0..@sizeOf(winnt.ImageNtHeaders64)],
+                        .write_at_address = e.loader_state.base_address + asDosHeaderPtr(e.raw).e_lfanew,
+                    } };
+                    std.log.debug("emit event .write_nt_headers :: data='{*}' data.len='{d}' write_at_address='0x{x}'", .{ e.loader_state.event.write_nt_headers.data, e.loader_state.event.write_nt_headers.data.len, e.loader_state.event.write_nt_headers.write_at_address });
+                }
+            },
+            write_nt_headers: struct {
+                data: []const u8,
+                write_at_address: u64,
+            },
+        },
 
+        pub const init: @This() = .{
+            .event = .none,
+            .base_address = 0,
+        };
+    },
     //----------------------------------------------------------------------------------------------
+
+    /// Helper function that crawls from an event's `self` pointer back to LoaderFromBuffer.
+    fn eventToInstance(event_self: anytype) *LoaderFromBuffer {
+        const State = @FieldType(LoaderFromBuffer, "loader_state");
+        const Event = @FieldType(State, "event");
+        const info  = @typeInfo(Event).@"union";
+        const tag   = comptime for (info.field_names, info.field_types) |name, T| {
+            if (T == @TypeOf(event_self.*)) break name;
+        } else @compileError(@typeName(@TypeOf(event_self)) ++ " is not a pointer to an event payload");
+
+        const event: *Event = @fieldParentPtr(tag, event_self);
+        const state: *State = @fieldParentPtr("event", event);
+        return @fieldParentPtr("loader_state", state);
+    }
 
     pub const ErrorInitFromRaw = error {
         InvalidRawPe64,
@@ -87,6 +140,40 @@ pub const LoaderFromBuffer = struct {
         return .{
             .raw = raw_pe,
             .pntheader = pntheader,
+            .loader_state = .init,
         };
+    }
+
+    /// Resolves the image size from its headers. Used for the size of buffer necessary to
+    /// contain the mapped image.
+    pub fn imageSize(self: LoaderFromBuffer) u64 {
+        return self.pntheader.optional_header.size_of_image;
+    }
+
+    /// Initializes the loader state machine
+    pub fn loaderStart(self: *LoaderFromBuffer) !void {
+        std.log.debug("loader state start", .{});
+        std.debug.assert(self.loader_state.event == .none);
+    }
+
+    /// Restarts the loader state machine and automatically calls `mapperStart`
+    pub fn loaderRestart(self: *LoaderFromBuffer, base_address: u64) !void {
+        std.log.debug("loader state restart", .{});
+        self.loader_state = .init;
+        return self.loaderStart(base_address);
+    }
+
+    pub const LoaderEvent = *@FieldType(@FieldType(LoaderFromBuffer, "loader_state"), "event");
+
+    /// Read loader events
+    pub fn loaderEmit(self: *LoaderFromBuffer) !LoaderEvent {
+        switch (self.loader_state.event) {
+            .none => {
+                self.loader_state.event = .{ .set_base_address = .{ .image_size = self.imageSize() } };
+                std.log.debug("emit event .set_base_address :: image_size='{d}'", .{ self.loader_state.event.set_base_address.image_size });
+                return &self.loader_state.event;
+            },
+            .set_base_address, .write_dos_header, .write_nt_headers => return &self.loader_state.event,
+        }
     }
 };

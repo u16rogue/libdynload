@@ -68,6 +68,32 @@ LDL_API ldl_Status ldl_loaderPe64FromRawDeinit(
     void* in_instance_buffer
 );
 
+/// Get the image size of the from the initialized raw pe64
+LDL_API ldl_Status ldl_loaderPe64FromRawImageSizeGet(
+    void* in_instance_buffer,
+    uint64_t* out_image_size
+);
+
+/// Initialize the loader state machine
+LDL_API ldl_Status ldl_loaderPe64FromRawLoaderStart(
+    void* in_instance_buffer
+);
+
+typedef enum {
+    ldl_loaderPe64FromRawLoaderEventKind_none             = 0,
+    ldl_loaderPe64FromRawLoaderEventKind_set_base_address = 1,
+    ldl_loaderPe64FromRawLoaderEventKind_write_dos_header = 2,
+    ldl_loaderPe64FromRawLoaderEventKind_write_nt_headers = 3,
+} ldl_loaderPe64FromRawLoaderEventKind_;
+
+typedef uint8_t ldl_loaderPe64FromRawLoaderEventKind;
+
+/// Emit a loader event
+LDL_API ldl_Status ldl_loaderPe64FromRawLoaderEmit(
+    void* in_instance_buffer,
+    ldl_loaderPe64FromRawLoaderEventKind* out_event_kind
+);
+
 #ifdef __cplusplus
 } // extern "C" {
 #endif // #ifdef __cplusplus

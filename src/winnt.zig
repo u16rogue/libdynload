@@ -11,7 +11,6 @@ pub const ImageNtHeaders64 = extern struct {
     file_header: Header,                 // IMAGE_FILE_HEADER FileHeader;
     optional_header: OptionalHeaderPe64, // IMAGE_OPTIONAL_HEADER64 OptionalHeader;
     data_directory: [IMAGE_NUMBEROF_DIRECTORY_ENTRIES]ImageDataDirectory, // IMAGE_OPTIONAL_HEADER64::IMAGE_DATA_DIRECTORY OptionalHeader.DataDirectory;
-
     comptime { if (@sizeOf(ImageNtHeaders64) != 264) @compileError("ImageNtHeaders64 must be 264 bytes"); }
 };
 

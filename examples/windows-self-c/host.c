@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <memoryapi.h>
 #include <stdlib.h>
 #include <windows.h>
 #include <shlwapi.h>
@@ -137,8 +138,38 @@ int main(void) {
         goto err_lastdefer_pinstance_alloc;
     }
 
+    uint64_t image_size = UINT64_MAX;
+    if (ldl_loaderPe64FromRawImageSizeGet(pinstance, &image_size) != ldl_Status_ok) {
+        printErr("ldl_loaderPe64FromRawImageSizeGet: failed to query image size");
+        goto err_lastdefer_pinstance_alloc;
+    }
+    printDbg("image_size='%llu'", image_size);
+
+    if (image_size == UINT64_MAX) {
+        printErr("image_size was not set by ldl query");
+        goto err_lastdefer_pinstance_alloc;
+    }
+
+    LPVOID image_map = VirtualAlloc(NULL, image_size, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (image_map == NULL) {
+        printErr("failed to allocate RWX buffer to map image.");
+        goto err_lastdefer_pinstance_alloc;
+    }
+    printDbg("image_map='%p'", image_map);
+
+    if (ldl_loaderPe64FromRawLoaderStart(pinstance) != ldl_Status_ok) {
+        printErr("ldl_loaderPe64FromRawLoaderStart: failed to initialize loader state machine");
+        goto err_lastdefer_mapped_image;
+    }
+
+    ldl_loaderPe64FromRawLoaderEventKind ekind = ldl_loaderPe64FromRawLoaderEventKind_none;
+    while (ldl_loaderPe64FromRawLoaderEmit(pinstance, &ekind) == ldl_Status_ok) {
+        break;
+    }
+
     assert(ret_code == 1); // ret_code must be pre set to an error status before reaching this point for our err_lastdefer labels
     ret_code = 0; // set to success with no error
+    err_lastdefer_mapped_image: VirtualFree(image_map, 0, MEM_RELEASE);
     err_lastdefer_pinstance_init: if (ldl_loaderPe64FromRawDeinit(pinstance) != ldl_Status_ok) {
         printErr("ldl_loaderPe64FromRawDeinit: failed to deinit instance");
         ret_code = 2;
