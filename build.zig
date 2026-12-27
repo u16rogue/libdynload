@@ -72,6 +72,13 @@ pub fn build(b: *std.Build) void {
             .static  => .static,
             .dynamic => .dynamic,
         };
+        const sdk = b.addTranslateC(.{
+            .root_source_file = b.path("sdk/include/libdynload/libdynload.h"),
+            .target = target,
+            .optimize = optimize,
+            .link_libc = false,
+        });
+        module.addImport("sdk", sdk.createModule());
         const lib = b.addLibrary(.{
             .name = if (target.result.os.tag == .windows) "libdynload" else "dynload",
             .root_module = module,

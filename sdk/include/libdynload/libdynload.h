@@ -45,9 +45,15 @@ LDL_API ldl_Status ldl_logCallbackSet(
     ldl_LoggerFnPtr pfn_logger
 );
 
+/// Alignment in bytes that every instance buffer must have. `malloc` satisfies it, a buffer on the
+/// stack needs `_Alignas(LDL_INSTANCE_BUFFER_ALIGN)`. A misaligned buffer is rejected with `invalid`
+/// on init, passing one to anything else is undefined.
+#define LDL_INSTANCE_BUFFER_ALIGN 8
+
 /// Initialize a loader for PE64 from its raw bytes where the instance is stored on the memory
 /// provided by `out_instance_buffer` and should therefore have enough or more space to store said
-/// instance, the size of said buffer should be provided via `inout_instance_buffer_size`. To
+/// instance and be aligned to `LDL_INSTANCE_BUFFER_ALIGN`, the size of said buffer should be
+/// provided via `inout_instance_buffer_size`. To
 /// determine the number of bytes necessary, set `out_instance_buffer` to `NULL` and the value will
 /// be provided via `inout_instance_buffer_size` in which it will immediately return with `ok` with
 /// this use case both the `in_raw_pe64*` args can be set to 0 and `NULL`. `in_raw_pe64` should be

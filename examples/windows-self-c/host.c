@@ -113,7 +113,7 @@ int main(void) {
     }
     printDbg("dynlib_buffer[0..1]='%x'", *(const uint16_t* const)dynlib_buffer);
 
-    char instance_buffer[1024];
+    _Alignas(LDL_INSTANCE_BUFFER_ALIGN) char instance_buffer[1024];
     uint32_t instance_size = UINT32_MAX;
     if (ldl_loaderPe64FromRawInit(NULL, &instance_size, NULL, 0) != ldl_Status_ok) {
         printErr("ldl_loaderPe64FromRawInit: querying instance size failed");

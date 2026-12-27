@@ -8,6 +8,7 @@ const std = @import("std");
 const options = @import("options");
 const builtin = @import("builtin");
 const Pe64 = @import("Pe64.zig");
+const sdk = @import("sdk");
 
 pub const ldl_Status = enum (u8) {
     ok       = 0,
@@ -45,9 +46,15 @@ pub fn ldl_logCallbackSet(
 
 const LoaderPe64FromRawInit = extern struct {
     signature: [4]u8,
-    instance:  [@sizeOf(Pe64.LoaderFromBuffer)]u8,
+    instance:  [@sizeOf(Pe64.LoaderFromBuffer)]u8 align(BUFFER_ALIGN),
     pub const SIGNATURE = [4]u8 { 0xAB, 0xCD, 0xEF, 0x00 };
-    pub fn instancePtr(in_instance: [*]u8) *align(8) Pe64.LoaderFromBuffer {
+    pub const BUFFER_ALIGN = sdk.LDL_INSTANCE_BUFFER_ALIGN;
+    comptime {
+        if (@alignOf(Pe64.LoaderFromBuffer) > BUFFER_ALIGN) {
+            @compileError("LDL_INSTANCE_BUFFER_ALIGN in the c header is too small for Pe64.LoaderFromBuffer");
+        }
+    }
+    pub fn instancePtr(in_instance: [*]u8) *Pe64.LoaderFromBuffer {
         if ((builtin.optimize == .debug or builtin.optimize == .safe)
         and !std.mem.eql(u8, &SIGNATURE, in_instance[0..4])
         ){
@@ -57,7 +64,8 @@ const LoaderPe64FromRawInit = extern struct {
             });
             unreachable;
         }
-        return @alignCast(std.mem.bytesAsValue(Pe64.LoaderFromBuffer, in_instance[4..][0..@sizeOf(Pe64.LoaderFromBuffer)]));
+        const self: *LoaderPe64FromRawInit = @ptrCast(@alignCast(in_instance));
+        return @ptrCast(&self.instance);
     }
 };
 
@@ -87,6 +95,11 @@ pub fn ldl_loaderPe64FromRawInit(
             in_raw_pe64,
             in_raw_pe64_size,
         });
+        return .invalid;
+    }
+
+    if (!std.mem.isAligned(@intFromPtr(out_instance_buffer.?), LoaderPe64FromRawInit.BUFFER_ALIGN)) {
+        std.log.err("out_instance_buffer='{*}' is not aligned to '{d}'", .{ out_instance_buffer, LoaderPe64FromRawInit.BUFFER_ALIGN });
         return .invalid;
     }
 
