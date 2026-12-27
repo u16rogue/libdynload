@@ -3,11 +3,46 @@
 const std = @import("std");
 const winnt = @import("winnt.zig");
 
+pub fn asDosHeaderPtr(base: []const u8) *align(1) const winnt.ImageDosHeader {
+    std.debug.assert(base.len >= @sizeOf(winnt.ImageDosHeader));
+    return std.mem.bytesAsValue(winnt.ImageDosHeader, base[0..@sizeOf(winnt.ImageDosHeader)]);
+}
+
+/// Cast a slice into a Nt header 64 pointer. Slice must have a `len` of >= to the size of nt header struct.
+pub fn asNtHeaderPtr(buf: []const u8) *align(1) const winnt.ImageNtHeaders64 {
+    std.debug.assert(buf.len >= @sizeOf(winnt.ImageNtHeaders64));
+    return std.mem.bytesAsValue(winnt.ImageNtHeaders64, buf[0..winnt.ImageNtHeaders64.SELF_SIZE]);
+}
+
+/// Resolve the NT header struct pointer from the base of PE. Works for raw and mapped.
+pub fn getNtHeaderPtr(base: []const u8) ?*align(1) const winnt.ImageNtHeaders64 {
+    const pdosheader = asDosHeaderPtr(base);
+    const e_lfanew = std.math.cast(usize, pdosheader.e_lfanew) orelse {
+        std.log.err("e_lfanew has an invalid value", .{});
+        return null;
+    };
+    std.log.debug("{*} :: e_lfanew='{d}'", .{ base, e_lfanew });
+    if (base.len < e_lfanew + @sizeOf(winnt.ImageNtHeaders64)) {
+        std.log.err("slice is too small to contain IMAGE_NT_HEADERS", .{});
+        return null;
+    }
+
+    const pntheader = asNtHeaderPtr(base[e_lfanew..]);
+    if (!std.mem.eql(u8, &pntheader.signature, winnt.pe_signature[0..4])) {
+        std.log.err("resolve nt header has invalid pe signature", .{});
+        return null;
+    }
+
+    return pntheader;
+}
+
 /// Loader instance that derives from a provided buffer
 /// of a raw PE32+ (PE64)
 pub const LoaderFromBuffer = struct {
     /// Slice to the raw PE32+ to be mapped
     raw: []const u8,
+    /// Index to the NT Headers
+    pntheader: *align(1) const winnt.ImageNtHeaders64,
 
     //----------------------------------------------------------------------------------------------
 
@@ -28,26 +63,7 @@ pub const LoaderFromBuffer = struct {
         std.log.debug("{*} :: pe signature ok", .{ raw_pe });
 
         const pntheader = ntheader_ptr: {
-            if (raw_pe.len < winnt.pe_pointer_offset + @sizeOf(u32)) {
-                std.log.err("raw_pe is too small even for e_lfanew", .{});
-                return ErrorInitFromRaw.InvalidRawPe64;
-            }
-            const e_lfanew = std.math.cast(usize, std.mem.readInt(i32, raw_pe[winnt.pe_pointer_offset..][0..4], .little)) orelse {
-                std.log.err("e_lfanew has an invalid value", .{});
-                return ErrorInitFromRaw.InvalidRawPe64;
-            };
-            std.log.debug("{*} :: e_lfanew='{d}'", .{ raw_pe, e_lfanew });
-            if (raw_pe.len < e_lfanew + @sizeOf(winnt.ImageNtHeaders64)) {
-                std.log.err("raw_pe is too small to contain IMAGE_NT_HEADERS", .{});
-                return ErrorInitFromRaw.InvalidRawPe64;
-            }
-
-            const pntheader: *align(1) const winnt.ImageNtHeaders64 = std.mem.bytesAsValue(winnt.ImageNtHeaders64, raw_pe[e_lfanew..][0..@sizeOf(winnt.ImageNtHeaders64)]);
-            if (!std.mem.eql(u8, &pntheader.signature, winnt.pe_signature[0..4])) {
-                std.log.err("raw_pe has invalid pe signature", .{});
-                return ErrorInitFromRaw.InvalidRawPe64;
-            }
-
+            const pntheader = getNtHeaderPtr(raw_pe) orelse return ErrorInitFromRaw.InvalidRawPe64;
             if (pntheader.optional_header.standard.magic != .@"PE32+") {
                 std.log.err("raw_pe is not PE32+ (PE64). ntheaders.optional_header.magic='0x{x}'", .{ @intFromEnum(pntheader.optional_header.standard.magic) });
                 return ErrorInitFromRaw.InvalidRawPe64;
@@ -68,9 +84,9 @@ pub const LoaderFromBuffer = struct {
             break :ntheader_ptr pntheader;
         };
 
-        _ = .{ pntheader };
         return .{
             .raw = raw_pe,
+            .pntheader = pntheader,
         };
     }
 };
