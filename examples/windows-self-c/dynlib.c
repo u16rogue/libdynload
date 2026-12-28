@@ -50,7 +50,7 @@ DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
     if (fdwReason == DLL_PROCESS_ATTACH) {
         my_handle = hinstDLL;
         my_reserved = lpvReserved;
-        CloseHandle(CreateThread(NULL, 0, &onInit, NULL, 0, NULL));
+        onInit(lpvReserved);
     }
     return TRUE;
 }
