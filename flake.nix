@@ -44,6 +44,8 @@
                 "examples/windows-self-cpp/.build"
                 "examples/windows-self-cpp/.cache"
                 "examples/windows-self-cpp/.zig-cache"
+                "examples/windows-self-zig/.zig-cache"
+                "examples/windows-self-zig/.build"
             ];
             hook.initEnd = /*bash*/ ''
                 if command -v nvim &> /dev/null; then
