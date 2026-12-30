@@ -1,0 +1,17 @@
+.{
+    .name = .self_cpp,
+    .version = "0.1.0",
+    .fingerprint = 0x51f205d3ec7c03f0,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .libdynload = .{
+            .path = "../..",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "dynlib.cc",
+        "host.cc",
+    },
+}

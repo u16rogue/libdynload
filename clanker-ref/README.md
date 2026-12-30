@@ -29,4 +29,4 @@ Zig library for loading Windows DLLs (PE32+). It can also be built as a static o
 
 ## File Index
 - [nix-package.md](nix-package.md): package variants (`.static`, `.dynamic`), how the zig target follows `hostPlatform`, cross compiling to windows
-- [examples.md](examples.md): how the windows-self-c example is laid out, linked and run
+- [examples.md](examples.md): how the examples are laid out, linked and run

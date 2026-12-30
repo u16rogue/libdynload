@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
+
+printErr() {
+    printf '\033[37m[\033[91merr\033[37m]\033[0m %s\n' "$1" >&2
+}
+
+printLog() {
+    printf '\033[37m[log]\033[0m %s\n' "$1" >&2
+}
+
+die() {
+    printErr "$1"
+    exit 1
+}
+
+jsonStr() {
+    local s="${1//\\/\\\\}"
+    printf '"%s"' "${s//\"/\\\"}"
+}
+
+# Writes compile_commands.json for clangd. The system includes and defines are
+# taken from what zig itself passes to cc1 for the example's target, so it
+# follows the zig in PATH. Keep the per file flags in sync with build.zig.
+#
+# `__mbstate_t_defined` isn't from build.zig. nixpkgs' clangd wrapper adds glibc's
+# headers and libc++ picks up its mbstate_t over mingw's, the guard empties it.
+compileCommandsGen() {
+    local target="x86_64-windows-gnu"
+    local dir="$PWD"
+    local entries=()
+    local file driver flags
+    while IFS='|' read -r file driver flags; do
+        # `zig c++` adds libc++, `zig cc` doesn't
+        local cc1
+        cc1="$(zig "$driver" -target "$target" -E -v -x c++ /dev/null -o /dev/null 2>&1 | grep -m1 -- ' -cc1 ')" \
+            || die "could not get the cc1 invocation from zig $driver"
+
+        local args=("clang++" "--target=$target" "-nostdinc")
+        local -a words
+        read -ra words <<< "$cc1"
+        local i
+        for (( i = 0; i < ${#words[@]} - 1; i++ )); do
+            case "${words[i]}" in
+                -isystem) args+=("-isystem" "${words[i + 1]//\"/}") ;;
+                -D)       args+=("-D${words[i + 1]//\"/}") ;;
+            esac
+        done
+        read -ra words <<< "$flags"
+        args+=("${words[@]}" "-c" "$dir/$file")
+
+        local joined="" arg
+        for arg in "${args[@]}"; do
+            joined+="${joined:+, }$(jsonStr "$arg")"
+        done
+        entries+=("$(printf '  {\n    "directory": %s,\n    "file": %s,\n    "arguments": [%s]\n  }' \
+            "$(jsonStr "$dir")" "$(jsonStr "$dir/$file")" "$joined")")
+    done <<'EOF'
+host.cc|c++|-std=c++20 -D__mbstate_t_defined -I../../sdk/include
+dynlib.cc|cc|-std=c++20
+EOF
+
+    {
+        printf '[\n'
+        local n
+        for (( n = 0; n < ${#entries[@]}; n++ )); do
+            printf '%s' "${entries[n]}"
+            (( n < ${#entries[@]} - 1 )) && printf ','
+            printf '\n'
+        done
+        printf ']\n'
+    } > compile_commands.json
+    printLog "wrote $dir/compile_commands.json"
+}
+
+if ! command -v "zig" &> /dev/null; then die "zig is required, run this in the devshell"; fi
+
+cmd="${1:-}"
+(( $# )) && shift
+case "$cmd" in
+    build|build-debug)    zig build --prefix .build/debug "$@" ;;
+    build-release)        zig build --prefix .build/release -Doptimize=ReleaseSafe "$@" ;;
+    gen-compile-commands) compileCommandsGen ;;
+    *)                    die "usage: ./do <build (build-debug)|build-release|gen-compile-commands> [args]" ;;
+esac

@@ -103,6 +103,8 @@ nix --extra-experimental-features 'nix-command flakes' develop
 
 ## [Examples](./examples/)
 * [windows-self-c](./examples/windows-self-c/) - C host that links libdynload and reads its own dll. `./do build -Dlink=<static|dynamic>`
+* [windows-self-cpp](./examples/windows-self-cpp/) - The same with the C++ wrapper. `./do build -Dlink=<static|dynamic>`
+* [windows-self-zig](./examples/windows-self-zig/) - The same in zig, using libdynload as a zig module. `./do build`
 
 ## AI Disclosure and Usage
 * For disclosure and AI usage it is part of the workflow detailed with [AGENTS.md](./AGENTS.md). Any commits with a `[clanker]` prefix is 100% written by AI and it is enforced to stay that way therefore a human should not directly interact with that commit, only an AI (including revisions).

@@ -8,3 +8,15 @@
 !/windows-self-c/dynlib.c
 !/windows-self-c/host.c
 !/windows-self-c/info.h
+!/windows-self-cpp/
+!/windows-self-cpp/build.zig
+!/windows-self-cpp/build.zig.zon
+!/windows-self-cpp/do
+!/windows-self-cpp/dynlib.cc
+!/windows-self-cpp/host.cc
+!/windows-self-zig/
+!/windows-self-zig/build.zig
+!/windows-self-zig/build.zig.zon
+!/windows-self-zig/do
+!/windows-self-zig/dynlib.zig
+!/windows-self-zig/host.zig
