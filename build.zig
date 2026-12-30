@@ -84,7 +84,7 @@ pub fn build(b: *std.Build) void {
             .root_module = module,
             .linkage = linkage,
         });
-        lib.installHeadersDirectory(b.path("sdk/include"), "", .{});
+        lib.installHeadersDirectory(b.path("sdk/include"), "", .{ .include_extensions = &.{ ".h", ".hh" } });
         b.installArtifact(lib);
         check_step.dependOn(&lib.step);
         break :lib lib;

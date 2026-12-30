@@ -70,6 +70,14 @@ A library dynamic loader
     #include <libdynload/libdynload.h>
     ```
 
+    For C++20 there's a header only wrapper on top of it, shaped after the zig api. It doesn't need a C++ standard library, build with `-fno-exceptions` if there's no C++ runtime to link either
+    ```cpp
+    #include <libdynload/libdynload.hh>
+
+    ldl::Pe64::InstanceBuffer instance;
+    auto loader = ldl::Pe64::LoaderFromBuffer::initFromRaw(instance, raw);
+    ```
+
 ### Using libdynload with nix
 
 1. Add the flake to your inputs
